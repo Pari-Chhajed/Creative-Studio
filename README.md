@@ -1,0 +1,39 @@
+# Brand Growth Studio
+Personal, multi-brand AI marketing workspace. Runs on your PC now; designed to move to the cloud (GitHub -> hosted frontend/backend + Supabase) without a rewrite.
+
+## Status
+**Phase 1 (foundation) — done:** brand create/list/edit/delete/select, Alembic migrations, versioned JSON backup/restore, tests, Windows run scripts.
+Everything else in the sidebar is marked **Planned** and is not implemented. See `docs/AGENTS.md` for the multi-agent design.
+
+## Run (Windows, PowerShell, two terminals)
+```powershell
+.\run-backend.ps1     # creates venv, migrates DB, serves http://127.0.0.1:8000  (docs at /docs)
+.\run-frontend.ps1    # serves http://localhost:3000
+```
+Prerequisites: Python 3.12 (3.11+ works), Node 20.9+. If scripts are blocked: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
+
+## Database
+Set `DATABASE_URL` in `backend/.env`:
+| Target | Value |
+|---|---|
+| Local PostgreSQL | `postgresql://postgres:PASSWORD@localhost:5432/brand_growth_studio` (create the empty database first) |
+| Supabase | the **Session pooler** string from Project Settings → Database (the direct string is IPv6-only) |
+| Nothing set | local SQLite file `backend/data/…db` — zero-setup fallback only, not the target |
+
+Schema changes always go through Alembic: `cd backend; .\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "msg"` then `... alembic upgrade head`.
+
+## Backup, restore, migration
+- UI: **Backup** / **Restore** buttons. CLI: `python -m app.cli export [file]`, `python -m app.cli import file.json`.
+- Import is additive: existing UUIDs are skipped, never overwritten. Secrets are never exported.
+- Move SQLite → Postgres/Supabase: point `DATABASE_URL` at the new DB, run `alembic upgrade head`, then `python -m app.cli import backup.json` (export first from the old DB). Check brand counts afterwards.
+- Full Postgres dump: `pg_dump --no-owner --format=custom "<url>" > bgs.dump`.
+- Media (later phases) is stored outside the DB and must be copied separately.
+
+## Tests
+```powershell
+cd backend; .\.venv\Scripts\python.exe -m pytest -q
+```
+Tests use an in-memory database and never touch your real data.
+
+## Deploying later
+Backend: any Python host (Render, Railway, Fly) with `DATABASE_URL` and `CORS_ORIGINS` set; run `alembic upgrade head` on release. Frontend: Vercel/Netlify with `NEXT_PUBLIC_API_BASE_URL`. **Before going public, add authentication** — the API currently has none because it is local-only.

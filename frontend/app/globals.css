@@ -1,0 +1,25 @@
+*{box-sizing:border-box}body{margin:0;background:#f7faf7;color:#192720;font-family:Arial,sans-serif}.layout{display:flex;min-height:100vh}aside{width:245px;background:#172c25;color:#fff;padding:28px 20px;flex-shrink:0}.mark{border:1px solid #779487;border-radius:11px;width:40px;height:40px;display:grid;place-items:center;font-weight:bold;color:#c5d9cc}aside h2{font-size:18px;line-height:1.2;margin:12px 0 38px}nav{display:grid;gap:5px}nav div{padding:12px;border-radius:8px;color:#bdcbc2;font-size:13px}nav .selected{background:#2c4a3e;color:#fff}aside small{display:block;margin-top:55px;color:#b9c9bf;font-size:10px}.content{width:min(1300px,100%);margin:auto;padding:40px 5vw}header{display:flex;justify-content:space-between;margin-bottom:34px}label{font-size:10px;letter-spacing:1.4px;color:#849188;font-weight:bold}h1{font-size:32px;margin:12px 0 8px;letter-spacing:-1px}header p,.muted{font-size:13px;color:#78847c}.you{border:1px solid #e4eae5;border-radius:30px;padding:10px 15px;height:38px;font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:38px}.stats article,form,.brand,.empty{background:white;border:1px solid #e5ebe6;border-radius:12px;padding:19px}.stats b{display:block;font-size:28px;margin:12px 0 3px}.stats small,.brand small{color:#7c8980;font-size:11px}.content>h2{font-size:22px;margin:8px 0}.columns{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-top:18px}.brandlist{display:grid;gap:10px;align-content:start}.brand{display:flex;align-items:center;gap:14px}.brand strong{background:#edf3ef;color:#315d4d;border-radius:10px;padding:13px}.brand h3,form h3,.empty h3{font-size:14px;margin:0 0 6px}.empty{text-align:center;padding:38px 15px}.empty b{font-size:25px;color:#72927e}.empty p{font-size:12px;color:#7c8980}form>label{display:block;margin-bottom:9px}form>p{margin:5px 0 18px}form span{display:block;font-size:11px;font-weight:bold;margin:13px 0 6px}input,select{width:100%;padding:11px;border:1px solid #dfe6e0;border-radius:8px;background:white}button{width:100%;padding:12px;margin-top:18px;border:0;border-radius:8px;background:#315d4d;color:white;font-weight:bold;cursor:pointer}.error{font-size:11px;color:#a33}footer{border-top:1px solid #e5ebe6;margin-top:45px;padding-top:17px;display:flex;justify-content:space-between;color:#94a098;font-size:9px;letter-spacing:1px}@media(max-width:850px){aside{display:none}.content{padding:25px 17px}.columns{grid-template-columns:1fr}.stats{grid-template-columns:1fr}h1{font-size:25px}footer{gap:10px;flex-direction:column}}
+
+/* ---- Phase 1 additions ---- */
+.navitem{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;padding:12px;border-radius:8px;border:0;background:none;color:#bdcbc2;font-size:13px;text-align:left;cursor:pointer;font-family:inherit}
+.navitem:hover:not(.planned){background:#233d34}
+.navitem.selected{background:#2c4a3e;color:#fff}
+.navitem.planned{opacity:.55;cursor:default}
+.navitem em{font-style:normal;font-size:8px;letter-spacing:1px;border:1px solid #5d7a6c;border-radius:20px;padding:2px 6px;text-transform:uppercase}
+.actions{display:flex;gap:8px;align-items:flex-start}
+button.ghost{width:auto;margin:0;padding:9px 14px;background:white;color:#315d4d;border:1px solid #cdd9d1;font-size:12px}
+button.ghost.wide{width:100%;margin-top:8px}
+.banner{padding:11px 14px;border-radius:8px;font-size:13px;margin:0 0 18px}
+.banner.error{background:#fdeeee;color:#9a2a2a;border:1px solid #f1c9c9}
+.banner.ok{background:#eaf5ee;color:#255a41;border:1px solid #c6e1d0}
+.stats b.sm{font-size:18px;margin:16px 0 8px}
+.brand.active{border-color:#315d4d;box-shadow:0 0 0 1px #315d4d}
+.grow{flex:1;min-width:0}
+.desc{font-size:12px;color:#5e6b63;margin:6px 0 0}
+.rowbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+button.mini{width:auto;margin:0;padding:6px 10px;font-size:11px;background:#edf3ef;color:#315d4d}
+button.mini:disabled{opacity:.6;cursor:default}
+button.mini.danger{background:#fbecec;color:#9a2a2a}
+button:disabled{opacity:.7;cursor:wait}
+textarea{width:100%;padding:11px;border:1px solid #dfe6e0;border-radius:8px;font-family:inherit;resize:vertical}
+@media(max-width:850px){.brand{flex-wrap:wrap}.rowbtns{justify-content:flex-start}header{flex-direction:column;gap:14px}}

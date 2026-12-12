@@ -1,0 +1,39 @@
+"""Environment-driven settings. Secrets live in backend/.env (git-ignored) and never leave the server."""
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", extra="ignore")
+
+    # Postgres (local, Supabase session pooler, AWS RDS ...) in normal use.
+    # The SQLite default exists only so the app starts with zero setup on a fresh checkout.
+    database_url: str = f"sqlite:///{(BACKEND_DIR / 'data' / 'brand_growth_studio.db').as_posix()}"
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    backup_dir: Path = BACKEND_DIR / "backups"
+    max_import_bytes: int = 5_000_000
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalise_url(cls, v: str) -> str:
+        v = v.strip()
+        # Supabase/Heroku style URLs -> explicit psycopg 3 driver.
+        if v.startswith("postgres://"):
+            v = "postgresql://" + v[len("postgres://"):]
+        if v.startswith("postgresql://"):
+            v = "postgresql+psycopg://" + v[len("postgresql://"):]
+        return v
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
