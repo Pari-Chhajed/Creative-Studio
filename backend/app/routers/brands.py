@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..schemas import BrandCreate, BrandOut, BrandUpdate
+from ..storage import Storage, get_storage
 from ..services.brands import BrandNameTaken, BrandNotFound, BrandService
 
 router = APIRouter(prefix="/api/brands", tags=["brands"])
@@ -40,9 +41,9 @@ def update_brand(brand_id: str, data: BrandUpdate, db: Session = Depends(get_db)
 
 
 @router.delete("/{brand_id}", status_code=204)
-def delete_brand(brand_id: str, db: Session = Depends(get_db)):
+def delete_brand(brand_id: str, db: Session = Depends(get_db), storage: Storage = Depends(get_storage)):
     try:
-        BrandService(db).delete(brand_id)
+        BrandService(db).delete(brand_id, storage)
     except BrandNotFound:
         raise HTTPException(404, "Brand not found")
     return Response(status_code=204)

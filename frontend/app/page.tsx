@@ -1,14 +1,15 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, FormEvent } from 'react';
 import { api, Brand } from '../lib/api';
+import BrandBrain from '../components/BrandBrain';
 
 const CATEGORIES = ['Silver jewellery', 'Planner app / Software', 'Retail', 'Other'];
 
 // Only modules marked live are implemented. Everything else is honestly labelled.
-const NAV: { label: string; icon: string; live?: 'overview' | 'brands' }[] = [
+const NAV: { label: string; icon: string; live?: 'overview' | 'brands' | 'brain' }[] = [
   { label: 'Overview', icon: '◫', live: 'overview' },
   { label: 'My Brands', icon: '◇', live: 'brands' },
-  { label: 'Brand Brain', icon: '◈' },
+  { label: 'Brand Brain', icon: '◈', live: 'brain' },
   { label: 'AI Marketing Team', icon: '✳' },
   { label: 'Trend Intelligence', icon: '⌁' },
   { label: 'Creative Trend Lab', icon: '✦' },
@@ -24,7 +25,7 @@ type Draft = { name: string; category: string; website: string; description: str
 const blank: Draft = { name: '', category: CATEGORIES[0], website: '', description: '' };
 
 export default function Home() {
-  const [view, setView] = useState<'overview' | 'brands'>('overview');
+  const [view, setView] = useState<'overview' | 'brands' | 'brain'>('overview');
   const [brands, setBrands] = useState<Brand[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -119,7 +120,7 @@ export default function Home() {
         <header>
           <div>
             <label>YOUR PRIVATE MARKETING WORKSPACE</label>
-            <h1>{view === 'overview' ? 'Good ideas deserve great execution.' : 'My Brands'}</h1>
+            <h1>{view === 'overview' ? 'Good ideas deserve great execution.' : view === 'brands' ? 'My Brands' : 'Brand Brain'}</h1>
             <p>{selected ? <>Working on <b>{selected.name}</b></> : 'One studio. Every brand. A smarter creative process.'}</p>
           </div>
           <div className="actions">
@@ -140,6 +141,11 @@ export default function Home() {
           </div>
         )}
 
+        {view === 'brain' && (selected
+          ? <BrandBrain brandId={selected.id} brandName={selected.name} onError={setError} onNotice={m => { setError(''); setNotice(m); }} />
+          : <article className="empty"><b>◈</b><h3>Select a brand first</h3><p>Open My Brands and press “Select” on the brand whose knowledge you want to edit.</p></article>)}
+
+        {view !== 'brain' && <>
         <label>PORTFOLIO</label>
         <h2>Your brands</h2>
         <p className="muted">Each brand gets its own knowledge space. Select one to work on it.</p>
@@ -183,6 +189,7 @@ export default function Home() {
             {editingId && <button type="button" className="ghost wide" onClick={() => { setEditingId(null); setDraft(blank); }}>Cancel</button>}
           </form>
         </div>
+        </>}
 
         <footer>BRAND GROWTH STUDIO <span>PRIVATE BY DESIGN</span></footer>
       </section>

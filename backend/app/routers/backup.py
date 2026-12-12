@@ -30,3 +30,5 @@ async def import_backup(request: Request, db: Session = Depends(get_db)):
         return backup.import_data(db, payload)
     except backup.UnsupportedBackup as exc:
         raise HTTPException(422, str(exc))
+    except Exception as exc:  # malformed rows: nothing was imported (transaction rolled back)
+        raise HTTPException(422, f"Backup could not be imported; nothing was changed. ({type(exc).__name__}: {exc})")

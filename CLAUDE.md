@@ -45,7 +45,7 @@ These are logical roles/workflows, not separate paid subscriptions. Trend resear
 Typed code, validation, useful errors, tests, responsive accessible UI, safe env handling, minimal dependencies. Never expose secrets in browser. After each phase report files changed, commands/tests run and limitations. If work is too large, finish the smallest working slice.
 
 ## Status
-Phase 1 done (see README). Next: verify migrations on real Postgres/Supabase, then Phase 2 Brand Brain. Design for agents: docs/AGENTS.md. App must get authentication before any public deployment.
+Phases 1-2 done (see README). Next: verify migrations on real Postgres/Supabase (user must put DATABASE_URL in backend/.env), then Phase 3 (AI provider + agent engine). Security/deploy checklist: docs/CHECKLIST.md — never mark a phase done without reviewing it. Instagram: official Graph API only; NO cold DMs/mass messaging (policy + ban risk). Design for agents: docs/AGENTS.md. App must get authentication before any public deployment.
 
 ## Old immediate tasks (done)
 1. Verify `/health` and brand CRUD.

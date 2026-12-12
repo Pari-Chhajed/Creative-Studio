@@ -65,23 +65,19 @@ class BrandOut(BaseModel):
 
 
 # ---- backup / portability ----
-class BackupBrand(BaseModel):
-    id: str = Field(min_length=36, max_length=36)
-    name: str = Field(min_length=1, max_length=160)
-    category: str = Field(default="Other", max_length=100)
-    website: str | None = None
-    description: str | None = None
-    created_at: datetime
-    updated_at: datetime
-
-
 class BackupFile(BaseModel):
+    model_config = ConfigDict(extra="allow")
     schema_version: int
     exported_at: datetime | None = None
-    brands: list[BackupBrand] = []
+    brands: list[dict] = []
+    brand_profiles: list[dict] = []
+    products: list[dict] = []
+    knowledge_items: list[dict] = []
+    assets: list[dict] = []
 
 
 class ImportResult(BaseModel):
     imported: int
     skipped_existing: int
     skipped_ids: list[str]
+    by_table: dict[str, int] = {}

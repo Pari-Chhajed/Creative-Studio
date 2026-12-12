@@ -48,6 +48,11 @@ class BrandService:
         self.repo.commit()
         return brand
 
-    def delete(self, brand_id: str) -> None:
-        self.repo.delete(self.get(brand_id))
+    def delete(self, brand_id: str, storage=None) -> None:
+        brand = self.get(brand_id)
+        keys = [a.storage_key for a in brand.assets]
+        self.repo.delete(brand)
         self.repo.commit()
+        if storage:  # files are removed only after the DB delete succeeded
+            for key in keys:
+                storage.delete(key)

@@ -16,7 +16,9 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite:///{(BACKEND_DIR / 'data' / 'brand_growth_studio.db').as_posix()}"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     backup_dir: Path = BACKEND_DIR / "backups"
-    max_import_bytes: int = 5_000_000
+    max_import_bytes: int = 20_000_000
+    storage_dir: Path = BACKEND_DIR / "storage"
+    max_upload_bytes: int = 300_000_000
 
     @field_validator("database_url")
     @classmethod

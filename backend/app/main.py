@@ -7,7 +7,7 @@ from sqlalchemy import text
 
 from .config import get_settings
 from .database import describe_url, engine
-from .routers import backup, brands
+from .routers import backup, brain, brands
 
 log = logging.getLogger("bgs")
 settings = get_settings()
@@ -27,6 +27,7 @@ app.add_middleware(
 )
 app.include_router(brands.router)
 app.include_router(backup.router)
+app.include_router(brain.router)
 
 
 @app.get("/health")
