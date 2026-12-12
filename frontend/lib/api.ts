@@ -88,7 +88,7 @@ export const brain = {
 
 // ---------------- AI team & calendar ----------------
 export type AiStatus = { provider: string | null; mock: boolean; model: string | null; error: string | null;
-  tokens_used_this_month: number; monthly_token_budget: number; run_token_cap: number; note: string };
+  web_search: string | null; tokens_used_this_month: number; monthly_token_budget: number; run_token_cap: number; note: string };
 export type AgentInfo = { key: string; name: string; role: string; active: boolean; workflows: string[] };
 export type WorkflowField = { key: string; label: string; type: 'text' | 'textarea' | 'number' | 'date' | 'product' | 'checkbox'; required: boolean; default: string };
 export type WorkflowInfo = { key: string; title: string; description: string; agents: string[]; fields: WorkflowField[] };
@@ -98,8 +98,9 @@ export type Run = { id: string; workflow_key: string; title: string; status: str
 export type RunDetail = Run & { input: Record<string, string>; steps: Step[] };
 export type Artifact = { id: string; run_id: string | null; kind: string; title: string; content: any; created_at: string };
 export type CalItem = { id: string; title: string; content_type: 'reel' | 'post' | 'carousel' | 'story';
-  status: 'draft' | 'approved' | 'scheduled' | 'published'; scheduled_for: string | null; caption: string | null; hashtags: string[]; notes: string | null };
-export type CalInput = Omit<CalItem, 'id'>;
+  status: 'draft' | 'approved' | 'scheduled' | 'published'; scheduled_for: string | null; caption: string | null; hashtags: string[]; notes: string | null;
+  media_asset_id: string | null; platform: string; approved_at: string | null; published_at: string | null; post_url: string | null };
+export type CalInput = Omit<CalItem, 'id' | 'platform' | 'approved_at' | 'published_at' | 'post_url'>;
 
 export const ai = {
   status: () => call<AiStatus>('/api/ai/status'),
@@ -140,7 +141,8 @@ export const trends = {
   add: (b: string, t: TrendInput) => call<Trend>(`/api/brands/${b}/trends`, json('POST', t)),
   remove: (b: string, id: string) => call<void>(`/api/brands/${b}/trends/${id}`, { method: 'DELETE' }),
 };
-export type ReelStatus = { ffmpeg: boolean; ffmpeg_error: string | null; font: boolean; draft_voiceover: boolean; kinds: string[] };
+export type VoiceEngines = Record<'windows' | 'gemini' | 'elevenlabs', { ready: boolean; label: string }>;
+export type ReelStatus = { ffmpeg: boolean; ffmpeg_error: string | null; font: boolean; draft_voiceover: boolean; voice_engines: VoiceEngines; kinds: string[] };
 export type RenderJob = { id: string; kind: string; title: string; status: 'queued' | 'running' | 'done' | 'failed'; output_asset_id: string | null;
   warnings: string[]; error: string | null; created_at: string };
 export const reel = {
@@ -149,6 +151,33 @@ export const reel = {
   start: (b: string, kind: string, title: string, params: Record<string, unknown>) =>
     call<RenderJob>(`/api/brands/${b}/renders`, json('POST', { kind, title, params })),
   remove: (id: string) => call<void>(`/api/renders/${id}`, { method: 'DELETE' }),
-  voiceover: (b: string, text: string, title?: string) => call<Asset>(`/api/brands/${b}/voiceover`, json('POST', { text, title })),
+  voiceover: (b: string, text: string, title?: string, engine = 'windows') => call<Asset>(`/api/brands/${b}/voiceover`, json('POST', { text, title, engine })),
   srtUrl: (b: string, artifactId: string) => `${API}/api/brands/${b}/artifacts/${artifactId}/srt`,
+};
+
+// ---------------- Hand-offs & publishing ----------------
+export type HandoffTool = { key: string; name: string; url: string | null; purposes: string[]; terms: string };
+export type Handoff = { id: string; tool_key: string; tool_name: string; tool_url: string | null; purpose: string; title: string; brief: string;
+  artifact_id: string | null; status: 'waiting' | 'returned' | 'cancelled'; returned_asset_id: string | null; created_at: string };
+export const handoffs = {
+  tools: () => call<HandoffTool[]>('/api/handoff-tools'),
+  list: (b: string) => call<Handoff[]>(`/api/brands/${b}/handoffs`),
+  create: (b: string, d: { tool_key: string; purpose: string; title?: string; artifact_id?: string | null; scene?: number | null; notes?: string; brief?: string }) =>
+    call<Handoff>(`/api/brands/${b}/handoffs`, json('POST', d)),
+  giveBack: (id: string, form: FormData) => call<Asset>(`/api/handoffs/${id}/return`, { method: 'POST', body: form }),
+  cancel: (id: string) => call<Handoff>(`/api/handoffs/${id}/cancel`, { method: 'POST' }),
+  remove: (id: string) => call<void>(`/api/handoffs/${id}`, { method: 'DELETE' }),
+};
+export type Preflight = { ok: boolean; problems: string[]; warnings: string[]; api_ready: boolean };
+export type Attempt = { id: string; method: 'api' | 'manual'; status: 'running' | 'success' | 'failed'; detail: string | null; created_at: string };
+export const publishing = {
+  igStatus: () => call<{ configured: boolean; verified_against_live_account: boolean; note: string }>('/api/instagram/status'),
+  igTest: () => call<{ ok: boolean; account: { username?: string } }>('/api/instagram/test', { method: 'POST' }),
+  preflight: (b: string, id: string) => call<Preflight>(`/api/brands/${b}/calendar/${id}/preflight`),
+  approve: (b: string, id: string) => call<CalItem>(`/api/brands/${b}/calendar/${id}/approve`, { method: 'POST' }),
+  unapprove: (b: string, id: string) => call<CalItem>(`/api/brands/${b}/calendar/${id}/unapprove`, { method: 'POST' }),
+  publish: (b: string, id: string) => call<Attempt>(`/api/brands/${b}/calendar/${id}/publish`, { method: 'POST' }),
+  markPublished: (b: string, id: string, post_url: string | null) => call<CalItem>(`/api/brands/${b}/calendar/${id}/mark-published`, json('POST', { post_url })),
+  attempts: (b: string, id: string) => call<Attempt[]>(`/api/brands/${b}/calendar/${id}/attempts`),
+  all: (b: string) => call<CalItem[]>(`/api/brands/${b}/calendar`),
 };

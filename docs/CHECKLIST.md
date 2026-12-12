@@ -44,3 +44,13 @@ Status key: [ ] todo · [x] done. Review this file at the end of every phase.
 - [ ] Prompt-injection review: Brand Brain text (user-written) and future web/trend inputs reach prompts; agents never get tools that can publish or delete without approval (true today).
 - [ ] AI keys: Gemini key lives only in backend/.env; rotate if ever shared. Free-tier data-use notice is shown in the UI.
 - [ ] Background runs need a worker/host that keeps the process alive when deployed (currently FastAPI background tasks; restart => run marked failed + Resume).
+
+## Added in Phase 5
+- [x] Publishing needs explicit Approve; editing an approved post withdraws approval; no endpoint can set approved/published through a normal edit; all attempts logged (tested).
+- [x] Instagram/Tavily/Brave/ElevenLabs/Gemini keys are read only from backend/.env, sent in headers, never stored in the DB, backups or error messages (tested).
+- [ ] Instagram publishing is NOT verified against a live account. Test with a throwaway Business account first; token is short-lived unless exchanged for a long-lived one. Add a token-expiry reminder.
+- [ ] Meta app: development mode works for your own accounts; app review needed before other users connect.
+- [ ] Hand-off results come back as rights 'unknown' unless you choose otherwise; check each tool's plan terms (ElevenLabs free = no commercial use; Veo/Flow plan limits).
+- [ ] Web search sends only model-written queries (not Brand Brain text) to Tavily/Brave; free quotas apply. Review queries in the run's "Audit" view.
+- [ ] Reach tools never send messages. Outreach drafts are copy-paste for people you already know or who opted in. Keep it that way.
+- [ ] Media still lives in backend/storage (local). Move to Supabase Storage / S3 before deploying, and set PUBLIC_MEDIA_BASE_URL only then.

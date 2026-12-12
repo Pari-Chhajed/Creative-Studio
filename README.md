@@ -7,6 +7,14 @@ Personal, multi-brand AI marketing workspace. Runs on your PC now; designed to m
 **Phase 3 (AI team) — done:** provider interface (Gemini + mock), workflow engine with approval gates, 3 workflows (Reel concept→script with Critic loop, 30-day strategy, calendar plan), Content Calendar, token budgets. Add `GEMINI_API_KEY` to `backend/.env` for real AI; until then everything runs on a labelled MOCK provider. Interrupted runs show as failed with a Resume button.
 **Creative control — done:** every approval step has **Revise** (your notes + a don't-repeat list, up to 6 rounds). Content rules are editable in Settings (global) and Brand Brain (per brand); only technical/honesty basics are fixed. **Trend Intelligence** stores dated, sourced, confidence-labelled observations; the live scan uses Gemini + Google Search (needs a key). **Market entry** workflow added.
 **Phase 4 (Reel Factory) — done:** photos → 9:16 reel (blur-pad keeps the whole product, slow zoom, captions incl. Hindi), video → vertical (trim, fit, caption, audio mix), music ducking under voiceover, loudness normalisation, draft voiceover (Windows voice), SRT export, audio licence tracker (source + permitted use; unknown-rights audio is refused unless you confirm). Uses a bundled FFmpeg (`imageio-ffmpeg`): nothing to install. One render at a time.
+
+**Phase 5 — done (backend + UI; first browser test is yours):**
+- **Hand-offs to outside tools** (Veo/Flow, ElevenLabs, CapCut, Canva, Runway, any): the studio writes a ready brief from a saved script (voiceover text, scene prompts with a "don't alter the real product" guardrail), you do the step in that tool, upload the file back (stored with provenance + rights), and carry on. In Reel Factory and Audio Studio.
+- **Voiceover engines:** Windows (draft), **Gemini voice** (same key), **ElevenLabs** (optional key + voice id). Saved as rights *unknown* with a licence note.
+- **Live trend search without Gemini billing:** Tavily or Brave Search key (`TAVILY_API_KEY` / `BRAVE_API_KEY`); the model writes queries, results are fetched server-side, the answer cites them. Falls back to organising your own pasted notes.
+- **Publishing Centre:** preflight checks, explicit Approve (editing withdraws it), publish Reels through Meta's official API, or "I posted it manually"; every attempt logged. **Instagram code is tested with mocks only and not yet verified on a live account.**
+- **Reach Kit** (hashtags, timing assumptions, caption variants, WhatsApp/Story share kit, collab criteria, comment-keyword funnel) and **Comment Replies** drafts. No cold DMs or mass messaging, by design.
+- Unlimited revise rounds (the token budget is the spend limit).
 **Security + deployment checklist:** `docs/CHECKLIST.md` — review every phase.
 Everything else in the sidebar is marked **Planned** and is not implemented. See `docs/AGENTS.md` for the multi-agent design.
 

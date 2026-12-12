@@ -18,7 +18,7 @@ def _seed(client):
 def test_export_has_version_and_no_secrets(client):
     _seed(client)
     data = client.get("/api/backup/export").json()
-    assert data["schema_version"] == 4 and len(data["brands"]) == 2
+    assert data["schema_version"] == 5 and len(data["brands"]) == 2
     blob = json.dumps(data).lower()
     assert "password" not in blob and "token" not in blob and "api_key" not in blob
 
@@ -37,7 +37,7 @@ def test_round_trip_into_fresh_database(client):
         restored = {x["id"]: x for x in backup.export_data(db)["brands"]}
         assert [t for t in backup.export_data(db) if t not in ("schema_version", "exported_at")] == [
             "brands", "brand_profiles", "products", "knowledge_items", "assets", "workflow_runs", "run_steps",
-            "artifacts", "calendar_items", "trend_observations", "render_jobs", "app_settings"]
+            "artifacts", "calendar_items", "publish_attempts", "handoffs", "trend_observations", "render_jobs", "app_settings"]
     assert restored[a["id"]]["name"] == a["name"]
     original = {x["id"]: x for x in exported["brands"]}
     for key in ("name", "category", "website", "description", "created_at", "updated_at"):

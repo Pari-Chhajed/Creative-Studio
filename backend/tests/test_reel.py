@@ -231,3 +231,30 @@ def test_audio_licence_fields_can_be_edited(client, brand, media):
     p = client.patch(f"/api/brands/{brand['id']}/assets/{m['id']}", json={"rights": "licensed", "license_source": "Pixabay",
                                                                           "permitted_use": "commercial, no attribution"}).json()
     assert (p["rights"], p["license_source"], p["permitted_use"]) == ("licensed", "Pixabay", "commercial, no attribution")
+
+
+def test_gemini_and_elevenlabs_voice_engines(client, brand, storage, monkeypatch):
+    import base64
+    import httpx
+    from app.config import get_settings
+    from app.services import voiceover
+    s = get_settings()
+    monkeypatch.setattr(s, "gemini_api_key", "G-SECRET"); monkeypatch.setattr(s, "elevenlabs_api_key", "E-SECRET")
+    monkeypatch.setattr(s, "elevenlabs_voice_id", "voice123")
+    seen = []
+
+    def handler(req):
+        seen.append((str(req.url), req.headers.get("x-goog-api-key"), req.headers.get("xi-api-key")))
+        if "generativelanguage" in str(req.url):
+            return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"inlineData": {"data": base64.b64encode(b"\0\1" * 500).decode()}}]}}]})
+        return httpx.Response(200, content=b"ID3" + b"x" * 300)
+    monkeypatch.setattr(voiceover, "_http", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
+    g = client.post(f"/api/brands/{brand['id']}/voiceover", json={"text": "Namaste", "engine": "gemini"})
+    assert g.status_code == 201 and g.json()["mime_type"] == "audio/wav" and g.json()["rights"] == "unknown"
+    e = client.post(f"/api/brands/{brand['id']}/voiceover", json={"text": "Namaste", "engine": "elevenlabs"})
+    assert e.status_code == 201 and e.json()["mime_type"] == "audio/mpeg" and "free plan" in e.json()["license_note"]
+    assert all("SECRET" not in u for u, _, _ in seen)
+    assert (seen[0][1], seen[1][2]) == ("G-SECRET", "E-SECRET")
+    assert client.post(f"/api/brands/{brand['id']}/voiceover", json={"text": "x", "engine": "bogus"}).status_code == 422
+    monkeypatch.setattr(s, "elevenlabs_api_key", None)
+    assert client.post(f"/api/brands/{brand['id']}/voiceover", json={"text": "x", "engine": "elevenlabs"}).status_code == 422

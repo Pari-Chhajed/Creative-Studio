@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Brand, CalendarItem
+from ..models import Asset, Brand, CalendarItem
 from ..schemas_ai import CalendarIn, CalendarOut
 
 router = APIRouter(prefix="/api/brands/{bid}/calendar", tags=["calendar"])
@@ -39,6 +39,9 @@ def list_items(bid: str, start: datetime | None = None, end: datetime | None = N
 def create_item(bid: str, data: CalendarIn, db: Session = Depends(get_db)):
     _brand(db, bid)
     _check_schedulable(data)
+    if data.status in ("approved", "published"):
+        raise HTTPException(422, "Posts are approved or published only through the Publishing Centre.")
+    _check_media(db, bid, data.media_asset_id)
     it = CalendarItem(brand_id=bid, **data.model_dump())
     db.add(it); db.commit()
     return it
@@ -48,8 +51,19 @@ def create_item(bid: str, data: CalendarIn, db: Session = Depends(get_db)):
 def update_item(bid: str, iid: str, data: CalendarIn, db: Session = Depends(get_db)):
     it = _item(db, bid, iid)
     _check_schedulable(data)
-    for k, v in data.model_dump().items():
+    _check_media(db, bid, data.media_asset_id)
+    new = data.model_dump()
+    if it.status == "published":
+        raise HTTPException(409, "This post is already published and can no longer be edited.")
+    if new["status"] in ("approved", "published") and it.status != new["status"]:
+        raise HTTPException(422, "Posts are approved or published only through the Publishing Centre.")
+    changed = any(new[k] != getattr(it, k) for k in ("title", "content_type", "scheduled_for", "caption", "hashtags", "media_asset_id"))
+    for k, v in new.items():
         setattr(it, k, v)
+    if it.status == "approved" and changed:     # editing an approved post withdraws the approval
+        it.status = "draft"
+    if it.status != "approved":
+        it.approved_at = None
     db.commit()
     return it
 
@@ -63,3 +77,10 @@ def delete_item(bid: str, iid: str, db: Session = Depends(get_db)):
 def _check_schedulable(d: CalendarIn) -> None:
     if d.status in ("scheduled", "published") and not d.scheduled_for:
         raise HTTPException(422, "Scheduled or published items need a date.")
+
+
+def _check_media(db: Session, bid: str, aid: str | None) -> None:
+    if aid:
+        a = db.get(Asset, aid)
+        if not a or a.brand_id != bid:
+            raise HTTPException(422, "The chosen media does not belong to this brand.")

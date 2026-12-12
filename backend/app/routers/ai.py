@@ -31,7 +31,10 @@ def ai_status(db: Session = Depends(get_db)):
         info = {"provider": p.name, "mock": p.is_mock, "model": getattr(p, "model", None), "error": None}
     except ProviderError as e:
         info = {"provider": None, "mock": False, "model": None, "error": str(e)}
-    return {**info, "tokens_used_this_month": engine.month_tokens(db), "monthly_token_budget": s.ai_monthly_token_budget,
+    from ..ai.websearch import get_search_client
+    sc = get_search_client()
+    return {**info, "web_search": sc.name if sc else ("gemini-google-search (needs billing)" if info.get("provider") == "gemini" else None),
+            "tokens_used_this_month": engine.month_tokens(db), "monthly_token_budget": s.ai_monthly_token_budget,
             "run_token_cap": s.ai_run_token_cap,
             "note": ("Mock provider: outputs are placeholders. Add GEMINI_API_KEY to backend/.env for real AI." if info["mock"]
                      else "Free-tier Gemini prompts may be used by Google to improve products; avoid private customer data.")}
@@ -52,7 +55,7 @@ def workflows():
 def _clean_input(wf, brand_id: str, raw: dict, db: Session) -> dict:
     out: dict = {}
     for f in wf.fields:
-        v = (raw.get(f.key) or f.default or "").strip()
+        v = (raw.get(f.key, f.default) if f.type == "checkbox" else (raw.get(f.key) or f.default or "")).strip()
         if not v:
             if f.required:
                 raise HTTPException(422, f"'{f.label}' is required.")

@@ -66,11 +66,12 @@ class ArtifactOut(BaseModel):
 class CalendarIn(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     content_type: Literal["reel", "post", "carousel", "story"] = "reel"
-    status: Literal["draft", "approved", "scheduled", "published"] = "draft"
+    status: Literal["draft", "approved", "scheduled", "published"] = "draft"   # approved/published only via the Publishing Centre
     scheduled_for: datetime | None = None
     caption: str | None = Field(default=None, max_length=5000)
     hashtags: list[str] = Field(default_factory=list, max_length=30)
     notes: str | None = Field(default=None, max_length=5000)
+    media_asset_id: str | None = None
 
     @field_validator("title")
     @classmethod
@@ -91,5 +92,9 @@ class CalendarOut(CalendarIn):
     id: str
     brand_id: str
     artifact_id: str | None
+    platform: str
+    approved_at: datetime | None
+    published_at: datetime | None
+    post_url: str | None
     created_at: datetime
     updated_at: datetime

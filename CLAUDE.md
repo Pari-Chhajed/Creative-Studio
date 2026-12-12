@@ -45,7 +45,7 @@ These are logical roles/workflows, not separate paid subscriptions. Trend resear
 Typed code, validation, useful errors, tests, responsive accessible UI, safe env handling, minimal dependencies. Never expose secrets in browser. After each phase report files changed, commands/tests run and limitations. If work is too large, finish the smallest working slice.
 
 ## Status
-Phases 1-4 done (see README), plus editable content rules, revise loops and trend intelligence. Next: verify migrations on real Postgres/Supabase (user must put DATABASE_URL in backend/.env), then Phase 5 (Instagram official-API publishing with approval, comment-to-DM replies, no cold DMs) and Phase 6 (analytics). Security/deploy checklist: docs/CHECKLIST.md — never mark a phase done without reviewing it. Instagram: official Graph API only; NO cold DMs/mass messaging (policy + ban risk). Design for agents: docs/AGENTS.md. App must get authentication before any public deployment.
+Phases 1-5 done (see README; Instagram publish unverified on a live account), plus editable content rules, revise loops and trend intelligence. Supabase is on migration 0005. Next: Phase 6 (analytics), auth, deployment. Security/deploy checklist: docs/CHECKLIST.md — never mark a phase done without reviewing it. Instagram: official Graph API only; NO cold DMs/mass messaging (policy + ban risk). Design for agents: docs/AGENTS.md. App must get authentication before any public deployment.
 
 ## Old immediate tasks (done)
 1. Verify `/health` and brand CRUD.

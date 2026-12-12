@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, FormEvent } from 'react';
+import HandoffPanel from './HandoffPanel';
 import { ai, brain, reel, Artifact, Asset, ReelStatus, RenderJob } from '../lib/api';
 
 type Props = { brandId: string; onError: (m: string) => void; onNotice: (m: string) => void };
@@ -123,6 +124,7 @@ export default function ReelFactory({ brandId, onError, onNotice }: Props) {
             <textarea rows={3} value={vtext} onChange={e => setVtext(e.target.value)} placeholder="Paste your voiceover lines…" maxLength={3000} />
             <button disabled={!vtext.trim() || !st?.draft_voiceover}>Create draft voiceover</button>
           </form>
+          <HandoffPanel brandId={brandId} purposes={['video_clip', 'edit', 'captions', 'design']} onError={onError} onNotice={onNotice} onReturned={load} />
           {scripts.length > 0 && <div style={{ marginTop: 16 }}><label>SUBTITLES (.SRT) FROM A SCRIPT</label>
             {scripts.slice(0, 5).map(s => <p key={s.id}><a href={reel.srtUrl(brandId, s.id)} download>⬇ {s.title}</a></p>)}
             <small className="muted">Import the .srt into Instagram/CapCut, or burn captions via the caption box on the left.</small></div>}

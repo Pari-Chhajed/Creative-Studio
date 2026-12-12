@@ -35,6 +35,8 @@ class Brand(Base):
     calendar_items: Mapped[list["CalendarItem"]] = relationship(cascade="all, delete-orphan")
     trends: Mapped[list["TrendObservation"]] = relationship(cascade="all, delete-orphan")
     render_jobs: Mapped[list["RenderJob"]] = relationship(cascade="all, delete-orphan")
+    publish_attempts: Mapped[list["PublishAttempt"]] = relationship(cascade="all, delete-orphan")
+    handoffs: Mapped[list["Handoff"]] = relationship(cascade="all, delete-orphan")
 
 
 class BrandProfile(Base):
@@ -188,6 +190,11 @@ class CalendarItem(Base):
     caption: Mapped[str | None] = mapped_column(Text)
     hashtags: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     notes: Mapped[str | None] = mapped_column(Text)
+    media_asset_id: Mapped[str | None] = mapped_column(ForeignKey("assets.id", ondelete="SET NULL"))  # the reel/photo to publish
+    platform: Mapped[str] = mapped_column(String(20), nullable=False, default="instagram")
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))   # set ONLY by the explicit Approve action
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    post_url: Mapped[str | None] = mapped_column(String(1000))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 
@@ -236,3 +243,37 @@ class RenderJob(Base):
     log_tail: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PublishAttempt(Base):
+    """Every publish try (API or manual), kept as an audit trail."""
+    __tablename__ = "publish_attempts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    brand_id: Mapped[str] = mapped_column(ForeignKey("brands.id", ondelete="CASCADE"), nullable=False, index=True)
+    item_id: Mapped[str] = mapped_column(ForeignKey("calendar_items.id", ondelete="CASCADE"), nullable=False, index=True)
+    method: Mapped[str] = mapped_column(String(10), nullable=False)    # api | manual
+    status: Mapped[str] = mapped_column(String(10), nullable=False)    # running | success | failed
+    detail: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Handoff(Base):
+    """A task sent to an outside tool (Veo/Flow, ElevenLabs, CapCut ...) and the result brought back."""
+    __tablename__ = "handoffs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    brand_id: Mapped[str] = mapped_column(ForeignKey("brands.id", ondelete="CASCADE"), nullable=False, index=True)
+    tool_key: Mapped[str] = mapped_column(String(30), nullable=False)
+    tool_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    tool_url: Mapped[str | None] = mapped_column(String(500))
+    purpose: Mapped[str] = mapped_column(String(30), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    brief: Mapped[str] = mapped_column(Text, nullable=False)
+    artifact_id: Mapped[str | None] = mapped_column(ForeignKey("artifacts.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(String(15), nullable=False, default="waiting", index=True)  # waiting | returned | cancelled
+    returned_asset_id: Mapped[str | None] = mapped_column(ForeignKey("assets.id", ondelete="SET NULL"))
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)

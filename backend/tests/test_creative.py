@@ -82,13 +82,12 @@ def test_revise_final_script_with_owner_notes(client, brand):
     assert fresh(client, run)["outcome"] == "script approved"
 
 
-def test_revision_rounds_are_capped(client, brand):
+def test_revision_rounds_are_unlimited(client, brand):
     run = go(client, brand, goal="g")
-    for _ in range(5):
+    for _ in range(12):
         assert answer(client, run, action="revise", note="again").status_code == 200
         run = fresh(client, run)
-    assert waiting(run)["output"]["allow_revise"] is False
-    assert answer(client, run, action="revise", note="again").status_code == 422
+    assert waiting(run)["output"]["allow_revise"] is True
     assert answer(client, run, action="reject").status_code == 200
 
 
@@ -192,3 +191,26 @@ def test_gemini_search_uses_grounding_tool_and_returns_sources():
 def test_profile_has_creative_rules_field(client, brand):
     client.put(f"/api/brands/{brand['id']}/profile", json={"creative_rules": "  be bold  "})
     assert client.get(f"/api/brands/{brand['id']}/profile").json()["creative_rules"] == "be bold"
+
+
+def test_reach_kit_and_comment_replies(client, brand):
+    run = go(client, brand, wf="reach_kit", post="Ring reel", audience="Jaipur women 22-35")
+    assert answer(client, run, action="approve").status_code == 200
+    arts = client.get(f"/api/brands/{brand['id']}/artifacts").json()
+    kit = [a for a in arts if a["kind"] == "reach_kit"][0]
+    assert "hashtags" in kit["content"] and "collab_outreach_drafts" in kit["content"]
+    assert client.post(f"/api/brands/{brand['id']}/runs", json={"workflow_key": "comment_replies", "input": {"comments": "  \n "}}).status_code == 422
+    run = go(client, brand, wf="comment_replies", comments="Price?\nBeautiful!\nWhere are you located")
+    assert answer(client, run, action="approve").status_code == 200
+    rep = [a for a in client.get(f"/api/brands/{brand['id']}/artifacts").json() if a["kind"] == "replies"][0]
+    assert len(rep["content"]["replies"]) == 3 and rep["content"]["replies"][0]["needs_human"] is True
+
+
+def test_trend_scan_modes(client, brand):
+    bid = brand["id"]
+    start = lambda inp: client.post(f"/api/brands/{bid}/runs", json={"workflow_key": "trend_scan", "input": inp})
+    assert start({"live_search": "true"}).status_code == 422                       # live needs a question
+    assert start({"live_search": ""}).status_code == 422                           # organise needs notes
+    assert start({"live_search": "", "pasted_notes": "Saw macro zoom reels with 'silver' sound"}).status_code == 201
+    r = start({"question": "silver reel trends India this week"})                  # live_search defaults to on
+    assert r.status_code == 201

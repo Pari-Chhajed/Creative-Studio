@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState, FormEvent } from 'react';
-import { brain, reel, Asset, Rights } from '../lib/api';
+import { brain, reel, Asset, Rights, VoiceEngines } from '../lib/api';
+import HandoffPanel from './HandoffPanel';
 
 type Props = { brandId: string; onError: (m: string) => void; onNotice: (m: string) => void };
 const RIGHTS: Rights[] = ['unknown', 'owned', 'licensed', 'influencer_permitted'];
@@ -11,6 +12,8 @@ export default function AudioStudio({ brandId, onError, onNotice }: Props) {
   const [f, setF] = useState({ rights: 'licensed' as Rights, source: '', use: '', note: '' });
   const [busy, setBusy] = useState(false);
   const [vtext, setVtext] = useState('');
+  const [engines, setEngines] = useState<VoiceEngines | null>(null); const [engine, setEngine] = useState<keyof VoiceEngines>('windows');
+  useEffect(() => { reel.status().then(s => { setEngines(s.voice_engines); if (s.voice_engines.gemini.ready) setEngine('gemini'); }).catch(() => undefined); }, []);
   const load = useCallback(async () => { try { setItems(await brain.assets(brandId, 'audio')); } catch (e) { onError((e as Error).message); } }, [brandId, onError]);
   useEffect(() => { void load(); }, [load]);
 
@@ -24,7 +27,7 @@ export default function AudioStudio({ brandId, onError, onNotice }: Props) {
     setBusy(false); await load();
   }
   async function patch(a: Asset, p: Partial<Asset>) { try { await brain.patchAsset(brandId, a.id, p); await load(); } catch (e) { onError((e as Error).message); } }
-  async function voice(e: FormEvent) { e.preventDefault(); try { await reel.voiceover(brandId, vtext); setVtext(''); onNotice('Draft voiceover saved (rights unknown).'); await load(); } catch (err) { onError((err as Error).message); } }
+  async function voice(e: FormEvent) { e.preventDefault(); try { await reel.voiceover(brandId, vtext, undefined, engine); setVtext(''); onNotice('Voiceover saved (rights unknown until you set them).'); await load(); } catch (err) { onError((err as Error).message); } }
 
   return (
     <div className="columns">
@@ -57,10 +60,12 @@ export default function AudioStudio({ brandId, onError, onNotice }: Props) {
           <span>File (mp3, wav, m4a)</span><input type="file" accept=".mp3,.wav,.m4a,audio/*" multiple disabled={busy} onChange={e => { void upload(e.target.files); e.target.value = ''; }} />
         </form>
         <form style={{ marginTop: 14 }} onSubmit={voice}>
-          <label>DRAFT VOICEOVER (WINDOWS VOICE)</label>
+          <label>VOICEOVER</label>
+          <span>Voice</span><select value={engine} onChange={e => setEngine(e.target.value as keyof VoiceEngines)}>{engines && (Object.keys(engines) as (keyof VoiceEngines)[]).map(k => <option key={k} value={k} disabled={!engines[k].ready}>{engines[k].label}{engines[k].ready ? '' : ' — not set up'}</option>)}</select>
           <textarea rows={3} value={vtext} onChange={e => setVtext(e.target.value)} placeholder="Voiceover lines…" maxLength={3000} />
-          <button disabled={!vtext.trim()}>Create draft</button>
+          <button disabled={!vtext.trim() || !engines?.[engine].ready}>Create voiceover</button>
         </form>
+        <HandoffPanel brandId={brandId} purposes={['voiceover', 'music']} onError={onError} onNotice={onNotice} onReturned={load} />
         <article className="agent" style={{ marginTop: 14 }}>
           <h4>Trending sound ≠ licensed sound</h4>
           <small>Sounds trending on Instagram are usually licensed for <b>personal</b> accounts only. Business accounts get a restricted library, and using a popular track in a brand ad can get the post muted or removed. This app can’t see Instagram’s trending list.</small>

@@ -7,12 +7,13 @@ import CalendarView from '../components/CalendarView';
 import TrendIntel from '../components/TrendIntel';
 import ReelFactory from '../components/ReelFactory';
 import AudioStudio from '../components/AudioStudio';
+import PublishingCentre from '../components/PublishingCentre';
 import SettingsView from '../components/SettingsView';
 
 const CATEGORIES = ['Silver jewellery', 'Planner app / Software', 'Retail', 'Other'];
 
 // Only modules marked live are implemented. Everything else is honestly labelled.
-const NAV: { label: string; icon: string; live?: 'overview' | 'brands' | 'brain' | 'team' | 'calendar' | 'trends' | 'lab' | 'reel' | 'audio' | 'settings' }[] = [
+const NAV: { label: string; icon: string; live?: 'overview' | 'brands' | 'brain' | 'team' | 'calendar' | 'trends' | 'lab' | 'reel' | 'audio' | 'publishing' | 'settings' }[] = [
   { label: 'Overview', icon: '◫', live: 'overview' },
   { label: 'My Brands', icon: '◇', live: 'brands' },
   { label: 'Brand Brain', icon: '◈', live: 'brain' },
@@ -22,7 +23,7 @@ const NAV: { label: string; icon: string; live?: 'overview' | 'brands' | 'brain'
   { label: 'Reel Factory', icon: '▶', live: 'reel' },
   { label: 'Content Calendar', icon: '▦', live: 'calendar' },
   { label: 'Audio Studio', icon: '♫', live: 'audio' },
-  { label: 'Publishing Centre', icon: '↗' },
+  { label: 'Publishing Centre', icon: '↗', live: 'publishing' },
   { label: 'Growth Analytics', icon: '▥' },
   { label: 'Settings', icon: '⚙', live: 'settings' },
 ];
@@ -31,7 +32,7 @@ type Draft = { name: string; category: string; website: string; description: str
 const blank: Draft = { name: '', category: CATEGORIES[0], website: '', description: '' };
 
 export default function Home() {
-  const [view, setView] = useState<'overview' | 'brands' | 'brain' | 'team' | 'calendar' | 'trends' | 'lab' | 'reel' | 'audio' | 'settings'>('overview');
+  const [view, setView] = useState<'overview' | 'brands' | 'brain' | 'team' | 'calendar' | 'trends' | 'lab' | 'reel' | 'audio' | 'publishing' | 'settings'>('overview');
   const [brands, setBrands] = useState<Brand[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -126,7 +127,7 @@ export default function Home() {
         <header>
           <div>
             <label>YOUR PRIVATE MARKETING WORKSPACE</label>
-            <h1>{view === 'overview' ? 'Good ideas deserve great execution.' : view === 'brands' ? 'My Brands' : ({ brain: 'Brand Brain', team: 'AI Marketing Team', calendar: 'Content Calendar', trends: 'Trend Intelligence', lab: 'Creative Trend Lab', reel: 'Reel Factory', audio: 'Audio Studio', settings: 'Settings' } as Record<string, string>)[view]}</h1>
+            <h1>{view === 'overview' ? 'Good ideas deserve great execution.' : view === 'brands' ? 'My Brands' : ({ brain: 'Brand Brain', team: 'AI Marketing Team', calendar: 'Content Calendar', trends: 'Trend Intelligence', lab: 'Creative Trend Lab', reel: 'Reel Factory', audio: 'Audio Studio', publishing: 'Publishing Centre', settings: 'Settings' } as Record<string, string>)[view]}</h1>
             <p>{selected ? <>Working on <b>{selected.name}</b></> : 'One studio. Every brand. A smarter creative process.'}</p>
           </div>
           <div className="actions">
@@ -158,6 +159,7 @@ export default function Home() {
             case 'calendar': return <CalendarView key={selected.id} brandId={selected.id} {...common} />;
             case 'trends': return <TrendIntel key={selected.id} brandId={selected.id} onOpenTeam={() => setView('team')} {...common} />;
             case 'reel': return <ReelFactory key={selected.id} brandId={selected.id} {...common} />;
+            case 'publishing': return <PublishingCentre key={selected.id} brandId={selected.id} {...common} />;
             case 'audio': return <AudioStudio key={selected.id} brandId={selected.id} {...common} />;
           }
         })() : <article className="empty"><b>◈</b><h3>Select a brand first</h3><p>Open My Brands and press “Select” on the brand you want to work on.</p></article>)}

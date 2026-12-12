@@ -172,7 +172,7 @@ def test_calendar_crud_and_rules(client, brand):
     iid = r.json()["id"]
     bad = client.put(f"/api/brands/{bid}/calendar/{iid}", json={"title": "x", "status": "scheduled"})
     assert bad.status_code == 422                                              # scheduled needs a date
-    ok = client.put(f"/api/brands/{bid}/calendar/{iid}", json={"title": "x", "status": "approved",
+    ok = client.put(f"/api/brands/{bid}/calendar/{iid}", json={"title": "x", "status": "scheduled",
                     "scheduled_for": "2026-12-25T10:00:00+05:30", "hashtags": ["#a", " "]})
     assert ok.status_code == 200 and ok.json()["hashtags"] == ["#a"]
     assert len(client.get(f"/api/brands/{bid}/calendar?start=2026-12-01T00:00:00Z&end=2027-01-01T00:00:00Z").json()) == 1
@@ -184,7 +184,7 @@ def test_agents_and_workflows_listing(client):
     agents = client.get("/api/agents").json()
     assert {a["key"] for a in agents if a["active"]} >= {"creative_director", "scriptwriter", "brand_guardian"}
     assert any(not a["active"] for a in agents)                                 # planned agents are labelled
-    assert {w["key"] for w in client.get("/api/workflows").json()} == {"reel_script", "brand_strategy", "content_plan", "trend_scan", "market_entry"}
+    assert {w["key"] for w in client.get("/api/workflows").json()} == {"reel_script", "brand_strategy", "content_plan", "trend_scan", "market_entry", "reach_kit", "comment_replies"}
 
 
 def test_backup_includes_runs_and_restores(client, brand):
@@ -233,7 +233,7 @@ def test_gemini_retries_then_errors_without_leaking_key(monkeypatch):
         return httpx.Response(429, json={"error": {"message": "quota exceeded"}})
     with pytest.raises(ProviderError) as e:
         _gemini(handler).generate("t", "s", "p")
-    assert len(calls) == 3 and "429" in str(e.value) and "SECRET-KEY-123" not in str(e.value)
+    assert len(calls) == 2 and "429" in str(e.value) and "SECRET-KEY-123" not in str(e.value)
 
     calls.clear()
     with pytest.raises(ProviderError):
@@ -259,3 +259,44 @@ def test_provider_selection(monkeypatch):
     monkeypatch.setattr(s, "ai_provider", "gemini"); monkeypatch.setattr(s, "gemini_api_key", None)
     with pytest.raises(ProviderError):
         providers.get_provider()
+
+
+# ---------- external live search ----------
+def test_external_search_feeds_gemini_and_returns_sources(monkeypatch):
+    from app.ai import websearch
+    s = get_settings()
+    monkeypatch.setattr(s, "tavily_api_key", "TAV-SECRET")
+    seen = {"gem": [], "tav": []}
+
+    def tav(req):
+        seen["tav"].append((req.headers.get("authorization"), json.loads(req.content)["query"]))
+        return httpx.Response(200, json={"results": [{"title": "Silver reel trends", "url": "https://ex.com/a", "content": "slow zoom macro reels", "published_date": "2026-12-10"}]})
+    monkeypatch.setattr(websearch, "get_search_client", lambda: websearch.Tavily("TAV-SECRET", httpx.Client(transport=httpx.MockTransport(tav))))
+    monkeypatch.setattr(providers, "get_search_client", websearch.get_search_client)
+
+    def gem(req):
+        body = json.loads(req.content)
+        seen["gem"].append(body)
+        text = '{"queries":["silver jewellery reel trends india"]}' if "web-search queries" in body["systemInstruction"]["parts"][0]["text"] else '{"ok":true}'
+        assert "tools" not in body                                  # native Google Search is NOT used
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": text}]}}], "usageMetadata": {"promptTokenCount": 5, "candidatesTokenCount": 3}})
+    res = _gemini(gem).generate("trend_scan", "sys", "what is trending", search=True)
+    assert res.sources == [{"title": "Silver reel trends", "uri": "https://ex.com/a"}]
+    assert seen["tav"] == [("Bearer TAV-SECRET", "silver jewellery reel trends india")]
+    assert "LIVE WEB RESULTS" in seen["gem"][1]["contents"][0]["parts"][0]["text"] and res.tokens_in == 10
+
+
+def test_external_search_error_is_friendly(monkeypatch):
+    from app.ai import websearch
+    monkeypatch.setattr(providers, "get_search_client",
+                        lambda: websearch.Tavily("k", httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(429)))))
+    ok = lambda r: httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": '{"queries":["x"]}'}]}}]})
+    with pytest.raises(ProviderError, match="Tavily search failed"):
+        _gemini(ok).generate("t", "s", "p", search=True)
+
+
+def test_brave_adapter_parses():
+    from app.ai.websearch import Brave
+    h = lambda r: httpx.Response(200, json={"web": {"results": [{"title": "T", "url": "https://b.com", "description": "d", "age": "2 days ago"}]}}) if r.headers.get("x-subscription-token") == "K" else httpx.Response(401)
+    hits = Brave("K", httpx.Client(transport=httpx.MockTransport(h))).search("q")
+    assert hits[0].url == "https://b.com" and hits[0].date == "2 days ago"

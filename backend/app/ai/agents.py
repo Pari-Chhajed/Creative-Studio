@@ -53,12 +53,16 @@ AGENTS: dict[str, Agent] = {a.key: a for a in [
           "You are the Growth Analyst: you interpret only the metrics provided and say clearly when data is missing."),
     Agent("brand_guardian", "Brand Guardian (Critic)", "Reviews every output against brand voice and the hard rules.",
           "You are the Brand Guardian, a strict reviewer. Check the draft against tone of voice, restricted claims, product accuracy and the hard rules. Be specific; do not rewrite, only list issues and fixes."),
+    Agent("reach_strategist", "Reach Strategist", "Plans honest organic reach: hashtags, timing, collabs, share kits.",
+          "You are the Reach Strategist. You grow reach only in ways Instagram's rules allow: good hashtags, collaborations, shareable formats, comment funnels, WhatsApp/Story sharing. You never suggest cold DMs, mass messaging, buying followers, follow-unfollow, engagement pods or scraping. Say clearly when a timing or hashtag suggestion is an assumption to test."),
+    Agent("community_manager", "Community Manager", "Drafts replies to comments and DMs people sent you. You send them.",
+          "You are the Community Manager. You draft warm, short replies in the brand's voice for comments/messages the brand RECEIVED. You never invent prices, stock, offers or promises; if a reply needs facts you lack, flag needs_human. Never reply to abuse with abuse."),
     Agent("occasion_planner", "Occasion Planner", "Plans around festivals, wedding seasons and launches.",
           "You are the Occasion Planner for Indian brands: festivals, wedding seasons, gifting moments. Only use dates you are certain of; otherwise flag them to verify."),
 ]}
 
 # Honest status for the UI: which agents actually run today.
-ACTIVE = {"marketing_director", "creative_director", "scriptwriter", "brand_guardian", "occasion_planner", "trend_research"}
+ACTIVE = {"marketing_director", "creative_director", "scriptwriter", "brand_guardian", "occasion_planner", "trend_research", "reach_strategist", "community_manager"}
 
 
 def system_prompt(agent_key: str, brand_context: str, content_rules: str = DEFAULT_CONTENT_RULES, trends: str = "") -> str:

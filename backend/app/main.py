@@ -7,7 +7,7 @@ from sqlalchemy import text
 
 from .config import get_settings
 from .database import describe_url, engine
-from .routers import ai, backup, brain, brands, calendar, creative, reel
+from .routers import ai, backup, brain, brands, calendar, creative, handoffs, publishing, reel
 
 log = logging.getLogger("bgs")
 settings = get_settings()
@@ -23,6 +23,8 @@ def _recover_interrupted_runs() -> None:
                 status="failed", error="Interrupted by a restart. Press Resume to continue."))
             db.execute(update(RenderJob).where(RenderJob.status.in_(["running", "queued"])).values(
                 status="failed", error="Interrupted by a restart. Start the render again."))
+            from .services import publishing
+            publishing.recover_interrupted(db)
             db.commit()
     except Exception:  # tables may not exist before the first migration
         log.warning("Could not check for interrupted runs (has `alembic upgrade head` been run?)")
@@ -39,7 +41,7 @@ app = FastAPI(title="Brand Growth Studio API", version="0.2.0", lifespan=lifespa
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
-    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["*"],
 )
 app.include_router(brands.router)
@@ -49,6 +51,8 @@ app.include_router(ai.router)
 app.include_router(calendar.router)
 app.include_router(creative.router)
 app.include_router(reel.router)
+app.include_router(handoffs.router)
+app.include_router(publishing.router)
 
 
 @app.get("/health")

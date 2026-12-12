@@ -34,3 +34,12 @@ def client():
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def _no_real_keys(monkeypatch):
+    """Tests must never use real keys from backend/.env."""
+    from app.config import get_settings
+    s = get_settings()
+    for k in ("gemini_api_key", "tavily_api_key", "brave_api_key", "elevenlabs_api_key", "elevenlabs_voice_id", "ig_user_id", "ig_access_token", "public_media_base_url"):
+        monkeypatch.setattr(s, k, None)

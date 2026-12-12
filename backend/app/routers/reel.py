@@ -42,6 +42,7 @@ class RenderOut(BaseModel):
 class VoiceIn(BaseModel):
     text: str = Field(max_length=3000)
     title: str | None = Field(default=None, max_length=80)
+    engine: str = "windows"
 
 
 def _brand(db: Session, bid: str) -> None:
@@ -56,7 +57,7 @@ def reel_status():
         ok, err = True, None
     except ff.FFmpegMissing as e:
         exe, ok, err = None, False, str(e)
-    return {"ffmpeg": ok, "ffmpeg_error": err, "font": bool(render.find_font()), "draft_voiceover": voiceover.available(),
+    return {"ffmpeg": ok, "ffmpeg_error": err, "font": bool(render.find_font()), "draft_voiceover": voiceover.available(), "voice_engines": voiceover.engines(),
             "kinds": list(render.KINDS)}
 
 
@@ -106,7 +107,7 @@ def delete_render(rid: str, db: Session = Depends(get_db)):
 def draft_voiceover(bid: str, data: VoiceIn, db: Session = Depends(get_db), storage: Storage = Depends(get_storage)):
     _brand(db, bid)
     try:
-        return voiceover.make_voiceover(db, storage, bid, data.text, data.title)
+        return voiceover.make_voiceover(db, storage, bid, data.text, data.title, data.engine)
     except render.UserError as e:
         raise HTTPException(422, str(e))
 

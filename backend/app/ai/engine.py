@@ -37,7 +37,11 @@ def month_tokens(db: Session) -> int:
 
 
 def run_tokens(db: Session, run_id: str) -> int:
+    """Tokens used since the owner's last decision. Human-driven revising never trips the cap; only runaway automatic loops do."""
+    last = db.scalar(select(func.max(RunStep.idx)).where(RunStep.run_id == run_id, RunStep.kind == "approval", RunStep.status == "done"))
     q = select(func.coalesce(func.sum(RunStep.tokens_in + RunStep.tokens_out), 0)).where(RunStep.run_id == run_id)
+    if last is not None:
+        q = q.where(RunStep.idx > last)
     return int(db.scalar(q) or 0)
 
 
@@ -84,7 +88,7 @@ def _advance(db: Session, run_id: str, provider: AIProvider) -> None:
         db.commit()
         try:
             if run_tokens(db, run.id) >= s.ai_run_token_cap:
-                raise BudgetExceeded(f"This run reached its token cap ({s.ai_run_token_cap}).")
+                raise BudgetExceeded(f"This automatic stretch used its token cap ({s.ai_run_token_cap}) without your input. Raise AI_RUN_TOKEN_CAP to continue.")
             if month_tokens(db) >= s.ai_monthly_token_budget:
                 raise BudgetExceeded(f"Monthly token budget reached ({s.ai_monthly_token_budget}). Raise AI_MONTHLY_TOKEN_BUDGET to continue.")
             system = system_prompt(spec.agent, BrainService(db).context_text(run.brand_id), rules_for_brand(db, run.brand_id),
@@ -177,4 +181,5 @@ def _trend_from_obs(run: WorkflowRun, o: dict) -> TrendObservation | None:
     conf = o.get("confidence") if o.get("confidence") in ("low", "medium", "high") else "low"
     return TrendObservation(brand_id=run.brand_id, kind=kind, topic=topic, summary=(str(o.get("summary") or "")[:2000] or None),
                             source_url=(url[:1000] if url else None), source_title=(srcs[0]["title"][:300] if srcs else None),
-                            observed_at=when, confidence=conf, origin="ai_search")
+                            observed_at=when, confidence=conf,
+                            origin=o.get("_origin") if o.get("_origin") in ("ai_search", "ai_organised") else "ai_search")

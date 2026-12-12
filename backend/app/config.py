@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     # AI. "auto" = Gemini when GEMINI_API_KEY is set, otherwise the clearly-labelled mock provider.
     ai_provider: str = "auto"
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-flash-latest"
     ai_monthly_token_budget: int = 1_000_000
     ai_run_token_cap: int = 80_000
 
@@ -32,6 +32,25 @@ class Settings(BaseSettings):
     ffmpeg_path: str | None = None   # blank = bundled imageio-ffmpeg, then PATH
     font_path: str | None = None     # blank = auto-detect a system font for captions
     render_timeout_s: int = 900
+
+    # Live web search for trend research (optional). Used instead of Gemini's Google Search quota.
+    search_provider: str = "auto"          # auto | tavily | brave | gemini
+    tavily_api_key: str | None = None
+    brave_api_key: str | None = None
+
+    # Voice engines (all optional)
+    gemini_tts_model: str = "gemini-3.8-flash-tts"
+    gemini_tts_voice: str = "Kore"
+    elevenlabs_api_key: str | None = None
+    elevenlabs_voice_id: str | None = None
+    elevenlabs_model: str = "eleven_multilingual_v2"
+
+    # Instagram (official Graph API). Tokens live ONLY in backend/.env, never in the database or the browser.
+    ig_user_id: str | None = None
+    ig_access_token: str | None = None
+    ig_graph_base: str = "https://graph.facebook.com/v23.0"
+    ig_upload_base: str = "https://rupload.facebook.com/ig-api-upload/v23.0"
+    public_media_base_url: str | None = None   # set only after deployment: lets Instagram fetch the video by URL
 
     @field_validator("database_url")
     @classmethod

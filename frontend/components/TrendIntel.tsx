@@ -9,6 +9,7 @@ const ageDays = (iso: string) => Math.max(0, Math.round((Date.now() - new Date(i
 export default function TrendIntel({ brandId, onError, onNotice, onOpenTeam }: Props) {
   const [items, setItems] = useState<Trend[] | null>(null);
   const [status, setStatus] = useState<AiStatus | null>(null);
+  const [liveOn, setLiveOn] = useState(true); const [notes, setNotes] = useState('');
   const [q, setQ] = useState('What jewellery / gifting reel formats, hooks and sounds are trending in India this week?');
   const [f, setF] = useState({ topic: '', kind: 'format', summary: '', source_url: '', confidence: 'low' });
   const load = useCallback(async () => {
@@ -19,7 +20,7 @@ export default function TrendIntel({ brandId, onError, onNotice, onOpenTeam }: P
 
   async function scan(e: FormEvent) {
     e.preventDefault();
-    try { await ai.start(brandId, 'trend_scan', { question: q }); onNotice('Trend scan started. Review and approve the findings in AI Marketing Team.'); onOpenTeam(); }
+    try { await ai.start(brandId, 'trend_scan', liveOn ? { live_search: 'true', question: q } : { live_search: '', pasted_notes: notes }); onNotice('Trend scan started. Review and approve the findings in AI Marketing Team.'); onOpenTeam(); }
     catch (err) { onError((err as Error).message); }
   }
   async function add(e: FormEvent) {
@@ -29,12 +30,13 @@ export default function TrendIntel({ brandId, onError, onNotice, onOpenTeam }: P
       setF({ ...f, topic: '', summary: '', source_url: '' }); onNotice('Trend saved.'); await load();
     } catch (err) { onError((err as Error).message); }
   }
-  const live = status && !status.mock;
+  const live = !!status && !status.mock && !!status.web_search;
+  const aiReady = !!status && !status.mock;
   return (
     <div>
       <p className={`banner ${live ? 'ok' : 'warnb'}`}>
-        {live ? 'Live trend search is available (Gemini + Google Search). Results are dated and sourced, but still verify before you rely on them.'
-          : 'Live trend search needs a Gemini key (backend/.env). Until then you can add trends you spot yourself — the AI will use them, clearly labelled.'}
+        {live ? `Live trend search is available (${status?.web_search}). Results are dated and sourced, but still verify before you rely on them.`
+          : 'Live trend search needs a search key: add a free TAVILY_API_KEY (or BRAVE_API_KEY) to backend/.env. Meanwhile paste what you saw and the AI will organise it, or add trends yourself.'}
         {' '}Nothing here is claimed to be “every trending Instagram sound”: Instagram’s trending audio is not publicly available.</p>
       <div className="columns">
         <div className="brandlist">
@@ -56,9 +58,10 @@ export default function TrendIntel({ brandId, onError, onNotice, onOpenTeam }: P
         <div>
           <form onSubmit={scan}>
             <label>LIVE TREND SCAN</label>
-            <span>What do you want to know?</span>
-            <textarea rows={4} value={q} onChange={e => setQ(e.target.value)} required />
-            <button disabled={!live} title={live ? '' : 'Needs a Gemini key'}>{live ? '🔎 Run scan' : 'Needs a Gemini key'}</button>
+            <label className="check"><input type="checkbox" checked={liveOn} disabled={!live} onChange={e => setLiveOn(e.target.checked)} /> Search the web live</label>
+            {liveOn && live ? <><span>What do you want to know?</span><textarea rows={4} value={q} onChange={e => setQ(e.target.value)} required /></>
+              : <><span>Paste what you saw (links, reel descriptions, sounds, hooks)</span><textarea rows={5} value={notes} onChange={e => setNotes(e.target.value)} required /></>}
+            <button disabled={!aiReady} title={aiReady ? '' : 'Needs a Gemini key'}>{aiReady ? (liveOn && live ? '🔎 Run live scan' : '🗂 Organise my notes') : 'Needs a Gemini key'}</button>
           </form>
           <form onSubmit={add} style={{ marginTop: 14 }}>
             <label>ADD A TREND YOU SPOTTED</label>

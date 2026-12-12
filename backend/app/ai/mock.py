@@ -60,6 +60,21 @@ class MockProvider:
                 "channels": [{"name": "Instagram Reels", "why": "mock"}], "plan": [{"phase": "0-30 days", "actions": ["mock action"]}],
                 "tests": ["mock test"], "risks": ["MOCK output"], "assumptions": ["nothing was researched"]}
 
+    def _reach_kit(self, b, prompt):
+        return {"hashtags": {"broad": ["#mock"], "niche": ["#mockniche"], "branded": ["#mockbrand"]},
+                "posting_times": [{"slot": "evening 7-9pm", "why": "assumption to test"}],
+                "caption_variants": [f"[MOCK] caption A for {b}", f"[MOCK] caption B for {b}"],
+                "whatsapp_message": f"[MOCK] Hi! New from {b}. Sharing only because you asked to hear from us.",
+                "story_ideas": ["poll: which design?"], "collab_criteria": ["micro creators in the niche who already like silver"],
+                "collab_outreach_drafts": [{"for": "a creator you already follow", "message": "[MOCK] draft to send MANUALLY"}],
+                "comment_funnel": {"keyword": "SILVER", "private_reply": "[MOCK] thanks! here is the catalogue link", "setup": "needs Instagram connected"},
+                "assumptions": ["MOCK output"]}
+
+    def _comment_replies(self, b, prompt):
+        n = max(1, prompt.count("COMMENT "))
+        return {"replies": [{"comment": f"[MOCK] comment {i + 1}", "reply": "[MOCK] Thank you!", "needs_human": i == 0,
+                             "reason": "asks about price" if i == 0 else ""} for i in range(n)]}
+
     def _strategy(self, b, prompt):
         return {"summary": f"[MOCK] Strategy for {b}", "pillars": [{"name": "Proof", "description": "show real product"}],
                 "plan_30_days": [{"week": 1, "focus": "Awareness", "content_ideas": ["intro reel"]}],

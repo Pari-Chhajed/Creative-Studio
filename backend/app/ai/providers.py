@@ -8,6 +8,7 @@ from typing import Protocol
 import httpx
 
 from ..config import get_settings
+from .websearch import SearchError, format_results, get_search_client
 
 
 class ProviderError(Exception):
@@ -40,6 +41,34 @@ class GeminiProvider:
         self._client = client or httpx.Client(timeout=120)
 
     def generate(self, task, system, prompt, *, json_mode=True, max_tokens=4096, search=False) -> AIResult:
+        if search:
+            client = get_search_client() if get_settings().search_provider.lower() != "gemini" else None
+            if client:
+                return self._with_external_search(client, task, system, prompt, json_mode, max_tokens)
+        return self._generate(task, system, prompt, json_mode=json_mode, max_tokens=max_tokens, search=search)
+
+    def _with_external_search(self, client, task, system, prompt, json_mode, max_tokens) -> AIResult:
+        """Model writes queries -> search API fetches -> model answers from those results only."""
+        q = self._generate(task + "_queries", "You write web-search queries. Reply with JSON only.",
+                           "Write 1 to 3 short, specific web search queries that would find the CURRENT facts needed for the task below. "
+                           'Reply as {"queries":["..."]}.\n\nTASK:\n' + prompt[:3000], json_mode=True, max_tokens=300)
+        try:
+            queries = [str(x)[:200] for x in parse_json(q.text).get("queries", []) if str(x).strip()][:3]
+        except ValueError:
+            queries = []
+        if not queries:
+            queries = [prompt[:150].replace("\n", " ")]
+        try:
+            blocks = [(x, client.search(x)) for x in queries]
+        except SearchError as e:
+            raise ProviderError(f"{e} Add or fix a search key (TAVILY_API_KEY / BRAVE_API_KEY) or untick live search.")
+        text, sources = format_results(blocks)
+        if not sources:
+            text += "\n(The search returned no results; say that you found nothing and do not invent trends.)"
+        a = self._generate(task, system, f"{text}\n\n{prompt}", json_mode=json_mode, max_tokens=max_tokens, search=False)
+        return AIResult(a.text, a.tokens_in + q.tokens_in, a.tokens_out + q.tokens_out, sources or None)
+
+    def _generate(self, task, system, prompt, *, json_mode=True, max_tokens=4096, search=False) -> AIResult:
         # Gemini cannot combine JSON mode with the search tool; the prompt still demands JSON and parse_json is tolerant.
         json_mode = json_mode and not search
         body = {
@@ -49,7 +78,7 @@ class GeminiProvider:
                                  **({"responseMimeType": "application/json"} if json_mode else {})},
             **({"tools": [{"google_search": {}}]} if search else {}),
         }
-        last = "unknown error"
+        last, status = "unknown error", 0
         for attempt in range(3):
             try:
                 r = self._client.post(f"{self.BASE}/{self.model}:generateContent", json=body,
@@ -59,10 +88,13 @@ class GeminiProvider:
             else:
                 if r.status_code == 200:
                     return self._parse(r.json())
-                last = self._explain(r)
-                if r.status_code not in (429, 500, 503):
+                last, status = self._explain(r), r.status_code
+                if r.status_code not in (429, 500, 503) or (r.status_code == 429 and attempt >= 1):
                     break
             time.sleep(2 * (attempt + 1))
+        if search and status == 429:
+            raise ProviderError("Live web search is not available on your current Gemini plan (the free tier has little or no Google Search "
+                                "quota). Add a free TAVILY_API_KEY (or BRAVE_API_KEY) to backend/.env for live search, or untick 'live search'.")
         raise ProviderError(f"Gemini request failed: {last}")
 
     @staticmethod

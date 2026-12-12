@@ -80,6 +80,8 @@ class BackupFile(BaseModel):
     calendar_items: list[dict] = []
     trend_observations: list[dict] = []
     render_jobs: list[dict] = []
+    publish_attempts: list[dict] = []
+    handoffs: list[dict] = []
     app_settings: list[dict] = []
 
 
