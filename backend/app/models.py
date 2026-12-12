@@ -30,6 +30,9 @@ class Brand(Base):
     products: Mapped[list["Product"]] = relationship(cascade="all, delete-orphan")
     knowledge: Mapped[list["KnowledgeItem"]] = relationship(cascade="all, delete-orphan")
     assets: Mapped[list["Asset"]] = relationship(cascade="all, delete-orphan")
+    runs: Mapped[list["WorkflowRun"]] = relationship(cascade="all, delete-orphan")
+    artifacts: Mapped[list["Artifact"]] = relationship(cascade="all, delete-orphan")
+    calendar_items: Mapped[list["CalendarItem"]] = relationship(cascade="all, delete-orphan")
 
 
 class BrandProfile(Base):
@@ -109,3 +112,76 @@ class Asset(Base):
     license_note: Mapped[str | None] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkflowRun(Base):
+    __tablename__ = "workflow_runs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    brand_id: Mapped[str] = mapped_column(ForeignKey("brands.id", ondelete="CASCADE"), nullable=False, index=True)
+    workflow_key: Mapped[str] = mapped_column(String(60), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    # queued | running | waiting_approval | completed | failed | cancelled
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="queued", index=True)
+    input: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    provider: Mapped[str] = mapped_column(String(40), nullable=False, default="mock")
+    outcome: Mapped[str | None] = mapped_column(String(300))
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+    steps: Mapped[list["RunStep"]] = relationship(cascade="all, delete-orphan", order_by="RunStep.idx")
+
+
+class RunStep(Base):
+    __tablename__ = "run_steps"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    run_id: Mapped[str] = mapped_column(ForeignKey("workflow_runs.id", ondelete="CASCADE"), nullable=False, index=True)
+    idx: Mapped[int] = mapped_column(nullable=False)
+    key: Mapped[str] = mapped_column(String(60), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # llm | approval
+    agent: Mapped[str] = mapped_column(String(60), nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending")  # running|done|failed|waiting_approval
+    prompt: Mapped[str | None] = mapped_column(Text)
+    output: Mapped[dict | None] = mapped_column(JSON)
+    decision: Mapped[dict | None] = mapped_column(JSON)
+    tokens_in: Mapped[int] = mapped_column(nullable=False, default=0)
+    tokens_out: Mapped[int] = mapped_column(nullable=False, default=0)
+    error: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Artifact(Base):
+    """An approved output worth keeping: a script, a concept, a strategy."""
+    __tablename__ = "artifacts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    brand_id: Mapped[str] = mapped_column(ForeignKey("brands.id", ondelete="CASCADE"), nullable=False, index=True)
+    run_id: Mapped[str | None] = mapped_column(ForeignKey("workflow_runs.id", ondelete="SET NULL"))
+    kind: Mapped[str] = mapped_column(String(30), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    content: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+CONTENT_TYPES = ("reel", "post", "carousel", "story")
+CAL_STATUS = ("draft", "approved", "scheduled", "published")
+
+
+class CalendarItem(Base):
+    __tablename__ = "calendar_items"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    brand_id: Mapped[str] = mapped_column(ForeignKey("brands.id", ondelete="CASCADE"), nullable=False, index=True)
+    artifact_id: Mapped[str | None] = mapped_column(ForeignKey("artifacts.id", ondelete="SET NULL"))
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(20), nullable=False, default="reel")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft", index=True)
+    scheduled_for: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    caption: Mapped[str | None] = mapped_column(Text)
+    hashtags: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)

@@ -84,3 +84,42 @@ export const brain = {
   search: (b: string, q: string) => call<Hit[]>(`/api/brands/${b}/search?q=${encodeURIComponent(q)}`),
   context: (b: string) => call<{ text: string }>(`/api/brands/${b}/context`),
 };
+
+// ---------------- AI team & calendar ----------------
+export type AiStatus = { provider: string | null; mock: boolean; model: string | null; error: string | null;
+  tokens_used_this_month: number; monthly_token_budget: number; run_token_cap: number; note: string };
+export type AgentInfo = { key: string; name: string; role: string; active: boolean; workflows: string[] };
+export type WorkflowField = { key: string; label: string; type: 'text' | 'textarea' | 'number' | 'date' | 'product'; required: boolean; default: string };
+export type WorkflowInfo = { key: string; title: string; description: string; agents: string[]; fields: WorkflowField[] };
+export type Step = { id: string; idx: number; key: string; kind: 'llm' | 'approval'; agent: string; status: string;
+  output: any; decision: { action: string; choice: number | null } | null; tokens_in: number; tokens_out: number; error: string | null };
+export type Run = { id: string; workflow_key: string; title: string; status: string; provider: string; outcome: string | null; error: string | null; created_at: string };
+export type RunDetail = Run & { input: Record<string, string>; steps: Step[] };
+export type Artifact = { id: string; run_id: string | null; kind: string; title: string; content: any; created_at: string };
+export type CalItem = { id: string; title: string; content_type: 'reel' | 'post' | 'carousel' | 'story';
+  status: 'draft' | 'approved' | 'scheduled' | 'published'; scheduled_for: string | null; caption: string | null; hashtags: string[]; notes: string | null };
+export type CalInput = Omit<CalItem, 'id'>;
+
+export const ai = {
+  status: () => call<AiStatus>('/api/ai/status'),
+  agents: () => call<AgentInfo[]>('/api/agents'),
+  workflows: () => call<WorkflowInfo[]>('/api/workflows'),
+  runs: (b: string) => call<Run[]>(`/api/brands/${b}/runs`),
+  run: (id: string) => call<RunDetail>(`/api/runs/${id}`),
+  start: (b: string, workflow_key: string, input: Record<string, string>) => call<Run>(`/api/brands/${b}/runs`, json('POST', { workflow_key, input })),
+  decide: (rid: string, sid: string, d: { action: 'approve' | 'reject'; choice?: number | null }) =>
+    call<Run>(`/api/runs/${rid}/steps/${sid}/decision`, json('POST', d)),
+  resume: (id: string) => call<Run>(`/api/runs/${id}/resume`, { method: 'POST' }),
+  cancel: (id: string) => call<Run>(`/api/runs/${id}/cancel`, { method: 'POST' }),
+  deleteRun: (id: string) => call<void>(`/api/runs/${id}`, { method: 'DELETE' }),
+  artifacts: (b: string) => call<Artifact[]>(`/api/brands/${b}/artifacts`),
+  deleteArtifact: (b: string, id: string) => call<void>(`/api/brands/${b}/artifacts/${id}`, { method: 'DELETE' }),
+  toCalendar: (b: string, id: string) => call<{ id: string }>(`/api/brands/${b}/artifacts/${id}/to-calendar`, { method: 'POST' }),
+};
+export const calendar = {
+  list: (b: string, start: string, end: string) => call<CalItem[]>(`/api/brands/${b}/calendar?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`),
+  undated: async (b: string) => (await call<CalItem[]>(`/api/brands/${b}/calendar`)).filter(i => !i.scheduled_for),
+  create: (b: string, i: CalInput) => call<CalItem>(`/api/brands/${b}/calendar`, json('POST', i)),
+  update: (b: string, id: string, i: CalInput) => call<CalItem>(`/api/brands/${b}/calendar/${id}`, json('PUT', i)),
+  remove: (b: string, id: string) => call<void>(`/api/brands/${b}/calendar/${id}`, { method: 'DELETE' }),
+};

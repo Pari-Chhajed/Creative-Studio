@@ -9,7 +9,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.database import Base, get_db
+from app.ai.mock import MockProvider
+from app.database import Base, get_db, get_session_factory
+from app.routers.ai import provider_dep
 from app.main import app
 
 
@@ -27,6 +29,8 @@ def client():
             db.close()
 
     app.dependency_overrides[get_db] = override
+    app.dependency_overrides[get_session_factory] = lambda: Session
+    app.dependency_overrides[provider_dep] = lambda: MockProvider()
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

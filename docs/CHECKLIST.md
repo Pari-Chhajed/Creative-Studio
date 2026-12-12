@@ -9,7 +9,7 @@ Status key: [ ] todo · [x] done. Review this file at the end of every phase.
 - [ ] Supabase: enable RLS on all tables with no public policies (backend connects with DB role); never ship service_role key to browser.
 - [ ] Rate limiting on login, upload, AI endpoints (cost + abuse control).
 - [ ] Upload hardening: extension allow-list, size cap, no SVG/HTML, nosniff headers (done locally; re-verify with cloud storage).
-- [ ] Per-run AI budget caps and global monthly cap; usage log.
+- [x] Per-run AI token cap and monthly token budget (enforced in engine, tested). - [ ] Add per-IP rate limiting.
 - [ ] Instagram/Meta tokens encrypted at rest, least-privilege scopes, revocation button.
 - [ ] Audit log for publish/approve/delete actions.
 - [ ] Dependency audit (`pip-audit`, `npm audit`) + pinned versions.
@@ -30,3 +30,8 @@ Status key: [ ] todo · [x] done. Review this file at the end of every phase.
 - Official Graph API only; Business/Creator account linked to a Facebook Page; app review needed for some permissions.
 - NO cold DMs / mass messaging / follow-unfollow / scraping. API allows replies only within 24h of a user message, or one private reply to a comment.
 - Every publish and every outgoing message requires explicit approval; all attempts logged.
+
+## Added in Phase 3
+- [ ] Prompt-injection review: Brand Brain text (user-written) and future web/trend inputs reach prompts; agents never get tools that can publish or delete without approval (true today).
+- [ ] AI keys: Gemini key lives only in backend/.env; rotate if ever shared. Free-tier data-use notice is shown in the UI.
+- [ ] Background runs need a worker/host that keeps the process alive when deployed (currently FastAPI background tasks; restart => run marked failed + Resume).

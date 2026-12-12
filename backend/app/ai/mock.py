@@ -1,0 +1,63 @@
+"""Deterministic offline provider. Everything it writes is labelled MOCK so it can never be mistaken for real AI."""
+import json
+import re
+
+from .providers import AIResult
+
+
+def _brand(system: str) -> str:
+    m = re.search(r"^BRAND: (.+?) \(", system, re.M)
+    return m.group(1) if m else "the brand"
+
+
+class MockProvider:
+    name = "mock"
+    is_mock = True
+
+    def generate(self, task, system, prompt, *, json_mode=True, max_tokens=4096) -> AIResult:
+        b = _brand(system)
+        fn = getattr(self, f"_{task}", None)
+        data = fn(b, prompt) if fn else {"note": f"MOCK: no canned answer for task '{task}'"}
+        text = json.dumps(data, ensure_ascii=False)
+        return AIResult(text, tokens_in=len(system + prompt) // 4, tokens_out=len(text) // 4)
+
+    def _concepts(self, b, prompt):
+        return {"concepts": [{
+            "name": f"[MOCK] Concept {i}", "core_idea": f"Placeholder idea {i} for {b}. Connect a real AI key for real concepts.",
+            "first_frame_hook": "Close-up reveal in the first second", "audience_psychology": "Curiosity and desire",
+            "story": "Problem -> reveal -> payoff", "scenes": [
+                {"n": 1, "description": "Hook shot", "camera": "macro, slow push-in", "duration_s": 2},
+                {"n": 2, "description": "Product in real use", "camera": "handheld", "duration_s": 6}],
+            "visual_identity": "Brand colours, clean light", "audio_identity": "Original sound, soft sfx",
+            "editing_blueprint": "Fast cut on beat, hold on payoff", "repeatability": "Reusable weekly format",
+            "test_hypothesis": "Hook A beats hook B on 3-second retention"} for i in (1, 2, 3)], "missing_info": ["MOCK output"]}
+
+    def _script(self, b, prompt):
+        return {"hooks": ["[MOCK] Hook 1", "[MOCK] Hook 2", "[MOCK] Hook 3"], "voiceover": f"[MOCK] Voiceover for {b}.",
+                "scenes": [{"n": 1, "shot": "Hero shot of the real product", "on_screen_text": "Meet it",
+                            "voiceover": "[MOCK]", "camera": "macro", "ai_scene_prompt": None,
+                            "source_asset_needed": "real product video"}],
+                "subtitles": ["[MOCK] line 1"], "music": {"recommendation": "Royalty-free upbeat track (MOCK)",
+                "licence_note": "Verify commercial licence before use"}, "sound_effects": ["soft whoosh"],
+                "editing_instructions": "Cut on beat, 9:16", "caption": f"[MOCK] Caption for {b}",
+                "hashtags": ["#mock"], "cta": "Visit the profile link", "format": "9:16", "missing_info": ["MOCK output"]}
+
+    def _review(self, b, prompt):
+        if "[[force-revise]]" in prompt and "REVISION NOTES" not in prompt:
+            return {"verdict": "revise", "issues": [{"severity": "medium", "where": "hook", "problem": "[MOCK] too generic",
+                                                     "fix": "make it specific"}], "restricted_claim_hits": []}
+        return {"verdict": "pass", "issues": [], "restricted_claim_hits": []}
+
+    def _strategy(self, b, prompt):
+        return {"summary": f"[MOCK] Strategy for {b}", "pillars": [{"name": "Proof", "description": "show real product"}],
+                "plan_30_days": [{"week": 1, "focus": "Awareness", "content_ideas": ["intro reel"]}],
+                "kpis": ["3-sec retention", "saves"], "risks": ["MOCK output only"], "missing_info": ["MOCK output"]}
+
+    def _content_plan(self, b, prompt):
+        m = re.search(r"START_DATE: (\d{4}-\d{2}-\d{2})", prompt)
+        from datetime import date, timedelta
+        d0 = date.fromisoformat(m.group(1)) if m else date.today()
+        return {"items": [{"date": (d0 + timedelta(days=i * 2)).isoformat(), "title": f"[MOCK] Post {i + 1}",
+                           "content_type": "reel" if i % 2 == 0 else "post", "idea": "placeholder",
+                           "caption_draft": f"[MOCK] caption for {b}", "hashtags": ["#mock"]} for i in range(4)],
+                "notes": "MOCK output"}

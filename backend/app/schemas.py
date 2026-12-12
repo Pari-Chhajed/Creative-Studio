@@ -74,6 +74,10 @@ class BackupFile(BaseModel):
     products: list[dict] = []
     knowledge_items: list[dict] = []
     assets: list[dict] = []
+    workflow_runs: list[dict] = []
+    run_steps: list[dict] = []
+    artifacts: list[dict] = []
+    calendar_items: list[dict] = []
 
 
 class ImportResult(BaseModel):

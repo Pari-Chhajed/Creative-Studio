@@ -4,6 +4,7 @@ Personal, multi-brand AI marketing workspace. Runs on your PC now; designed to m
 ## Status
 **Phase 1 (foundation) — done:** brand create/list/edit/delete/select, Alembic migrations, versioned JSON backup/restore, tests, Windows run scripts.
 **Phase 2 (Brand Brain) — done:** per-brand profile (voice, audience, restricted claims…), product catalogue, competitors/reference ads/influencers (with consent notes), media library with rights tracking, search, and an "AI digest" preview. Uploads go to `backend/storage/` behind a storage interface (S3/Supabase Storage adapter later). Backup JSON (v2) covers all tables; media files must be copied separately.
+**Phase 3 (AI team) — done:** provider interface (Gemini + mock), workflow engine with approval gates, 3 workflows (Reel concept→script with Critic loop, 30-day strategy, calendar plan), Content Calendar, token budgets. Add `GEMINI_API_KEY` to `backend/.env` for real AI; until then everything runs on a labelled MOCK provider. Interrupted runs show as failed with a Resume button.
 **Security + deployment checklist:** `docs/CHECKLIST.md` — review every phase.
 Everything else in the sidebar is marked **Planned** and is not implemented. See `docs/AGENTS.md` for the multi-agent design.
 

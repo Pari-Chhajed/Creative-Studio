@@ -2,19 +2,21 @@
 import { useCallback, useEffect, useRef, useState, FormEvent } from 'react';
 import { api, Brand } from '../lib/api';
 import BrandBrain from '../components/BrandBrain';
+import AiTeam from '../components/AiTeam';
+import CalendarView from '../components/CalendarView';
 
 const CATEGORIES = ['Silver jewellery', 'Planner app / Software', 'Retail', 'Other'];
 
 // Only modules marked live are implemented. Everything else is honestly labelled.
-const NAV: { label: string; icon: string; live?: 'overview' | 'brands' | 'brain' }[] = [
+const NAV: { label: string; icon: string; live?: 'overview' | 'brands' | 'brain' | 'team' | 'calendar' }[] = [
   { label: 'Overview', icon: '◫', live: 'overview' },
   { label: 'My Brands', icon: '◇', live: 'brands' },
   { label: 'Brand Brain', icon: '◈', live: 'brain' },
-  { label: 'AI Marketing Team', icon: '✳' },
+  { label: 'AI Marketing Team', icon: '✳', live: 'team' },
   { label: 'Trend Intelligence', icon: '⌁' },
   { label: 'Creative Trend Lab', icon: '✦' },
   { label: 'Reel Factory', icon: '▶' },
-  { label: 'Content Calendar', icon: '▦' },
+  { label: 'Content Calendar', icon: '▦', live: 'calendar' },
   { label: 'Audio Studio', icon: '♫' },
   { label: 'Publishing Centre', icon: '↗' },
   { label: 'Growth Analytics', icon: '▥' },
@@ -25,7 +27,7 @@ type Draft = { name: string; category: string; website: string; description: str
 const blank: Draft = { name: '', category: CATEGORIES[0], website: '', description: '' };
 
 export default function Home() {
-  const [view, setView] = useState<'overview' | 'brands' | 'brain'>('overview');
+  const [view, setView] = useState<'overview' | 'brands' | 'brain' | 'team' | 'calendar'>('overview');
   const [brands, setBrands] = useState<Brand[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -120,7 +122,7 @@ export default function Home() {
         <header>
           <div>
             <label>YOUR PRIVATE MARKETING WORKSPACE</label>
-            <h1>{view === 'overview' ? 'Good ideas deserve great execution.' : view === 'brands' ? 'My Brands' : 'Brand Brain'}</h1>
+            <h1>{view === 'overview' ? 'Good ideas deserve great execution.' : view === 'brands' ? 'My Brands' : view === 'brain' ? 'Brand Brain' : view === 'team' ? 'AI Marketing Team' : 'Content Calendar'}</h1>
             <p>{selected ? <>Working on <b>{selected.name}</b></> : 'One studio. Every brand. A smarter creative process.'}</p>
           </div>
           <div className="actions">
@@ -141,11 +143,13 @@ export default function Home() {
           </div>
         )}
 
-        {view === 'brain' && (selected
-          ? <BrandBrain brandId={selected.id} brandName={selected.name} onError={setError} onNotice={m => { setError(''); setNotice(m); }} />
-          : <article className="empty"><b>◈</b><h3>Select a brand first</h3><p>Open My Brands and press “Select” on the brand whose knowledge you want to edit.</p></article>)}
+        {(['brain', 'team', 'calendar'] as const).includes(view as 'brain') && (selected ? (
+          view === 'brain' ? <BrandBrain brandId={selected.id} brandName={selected.name} onError={setError} onNotice={m => { setError(''); setNotice(m); }} />
+          : view === 'team' ? <AiTeam brandId={selected.id} onError={setError} onNotice={m => { setError(''); setNotice(m); }} />
+          : <CalendarView brandId={selected.id} onError={setError} onNotice={m => { setError(''); setNotice(m); }} />
+        ) : <article className="empty"><b>◈</b><h3>Select a brand first</h3><p>Open My Brands and press “Select” on the brand you want to work on.</p></article>)}
 
-        {view !== 'brain' && <>
+        {(view === 'overview' || view === 'brands') && <>
         <label>PORTFOLIO</label>
         <h2>Your brands</h2>
         <p className="muted">Each brand gets its own knowledge space. Select one to work on it.</p>

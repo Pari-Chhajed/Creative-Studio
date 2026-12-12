@@ -20,6 +20,13 @@ class Settings(BaseSettings):
     storage_dir: Path = BACKEND_DIR / "storage"
     max_upload_bytes: int = 300_000_000
 
+    # AI. "auto" = Gemini when GEMINI_API_KEY is set, otherwise the clearly-labelled mock provider.
+    ai_provider: str = "auto"
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-2.5-flash"
+    ai_monthly_token_budget: int = 1_000_000
+    ai_run_token_cap: int = 80_000
+
     @field_validator("database_url")
     @classmethod
     def _normalise_url(cls, v: str) -> str:

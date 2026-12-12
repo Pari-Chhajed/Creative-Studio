@@ -108,6 +108,7 @@ def test_full_backup_round_trip_and_cascade(client, brand, storage):
     client.post(f"/api/brands/{bid}/assets", files={"file": ("a.png", b"png")}, data={"product_id": pid})
     exported = client.get("/api/backup/export").json()
     assert [len(exported[t]) for t in ("brands", "brand_profiles", "products", "knowledge_items", "assets")] == [1, 1, 1, 1, 1]
+    assert exported["workflow_runs"] == [] and exported["calendar_items"] == []
     assert "storage_key" in exported["assets"][0] and "password" not in json.dumps(exported).lower()
 
     assert client.delete(f"/api/brands/{bid}").status_code == 204  # cascades + removes files
@@ -115,7 +116,7 @@ def test_full_backup_round_trip_and_cascade(client, brand, storage):
     assert not [p for p in storage.root.rglob("*") if p.is_file()]
 
     r = client.post("/api/backup/import", content=json.dumps(exported)).json()
-    assert r["by_table"] == {"brands": 1, "brand_profiles": 1, "products": 1, "knowledge_items": 1, "assets": 1}
+    assert {k: v for k, v in r["by_table"].items() if v} == {"brands": 1, "brand_profiles": 1, "products": 1, "knowledge_items": 1, "assets": 1}
     assert client.get(f"/api/brands/{bid}/profile").json()["story"] == "Since 1990"
     again = client.post("/api/backup/import", content=json.dumps(exported)).json()
     assert again["imported"] == 0 and again["skipped_existing"] == 5

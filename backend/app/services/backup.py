@@ -9,14 +9,16 @@ from datetime import datetime, timezone
 from sqlalchemy import DateTime, inspect
 from sqlalchemy.orm import Session
 
-from ..models import Asset, Brand, BrandProfile, KnowledgeItem, Product
+from ..models import (Artifact, Asset, Brand, BrandProfile, CalendarItem, KnowledgeItem, Product, RunStep,
+                      WorkflowRun)
 from ..schemas import BackupFile, ImportResult
 
-SCHEMA_VERSION = 2
-SUPPORTED = {1, 2}
+SCHEMA_VERSION = 3
+SUPPORTED = {1, 2, 3}
 # Parents before children so foreign keys are satisfied on import.
 TABLES = [("brands", Brand), ("brand_profiles", BrandProfile), ("products", Product),
-          ("knowledge_items", KnowledgeItem), ("assets", Asset)]
+          ("knowledge_items", KnowledgeItem), ("assets", Asset), ("workflow_runs", WorkflowRun),
+          ("run_steps", RunStep), ("artifacts", Artifact), ("calendar_items", CalendarItem)]
 
 
 class UnsupportedBackup(Exception):
@@ -66,29 +68,28 @@ def import_data(db: Session, payload: BackupFile) -> ImportResult:
             f"Backup schema_version {payload.schema_version} is not supported (supported: {sorted(SUPPORTED)}).")
     by_table: dict[str, int] = {}
     skipped: list[str] = []
-    valid_brands = {r[0] for r in db.query(Brand.id).all()}
-    valid_products = {r[0] for r in db.query(Product.id).all()}
+    ids: dict[str, set] = {name: {r[0] for r in db.query(getattr(model, _pk(model))).all()} for name, model in TABLES}
     try:
         for name, model in TABLES:
             pk = _pk(model)
-            rows = getattr(payload, name, []) or []
-            existing = {r[0] for r in db.query(getattr(model, pk)).all()}
+            fks = [(c.key, next(iter(c.foreign_keys)).column.table.name, c.nullable) for c in inspect(model).columns if c.foreign_keys]
             count = 0
-            for row in rows:
+            for row in getattr(payload, name, []) or []:
                 rid = row.get(pk)
-                if not rid or rid in existing:
+                if not rid or rid in ids[name]:
                     skipped.append(str(rid))
                     continue
-                if name != "brands" and row.get("brand_id") not in valid_brands:
-                    skipped.append(str(rid))  # orphan: its brand is neither in the DB nor in this file
+                drop = False
+                for col, parent, nullable in fks:
+                    if row.get(col) and row[col] not in ids.get(parent, set()):
+                        if nullable:
+                            row = {**row, col: None}  # optional link whose target is missing
+                        else:
+                            drop = True  # orphan: required parent is neither in the DB nor in this file
+                if drop:
+                    skipped.append(str(rid))
                     continue
-                if name == "assets" and row.get("product_id") and row["product_id"] not in valid_products:
-                    row = {**row, "product_id": None}
-                db.add(_build(model, row)); existing.add(rid); count += 1
-                if name == "brands":
-                    valid_brands.add(rid)
-                if name == "products":
-                    valid_products.add(rid)
+                db.add(_build(model, row)); ids[name].add(rid); count += 1
             db.flush()
             by_table[name] = count
         db.commit()
