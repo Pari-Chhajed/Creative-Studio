@@ -18,6 +18,8 @@ Personal, multi-brand AI marketing workspace. Runs on your PC now; designed to m
 **Security + deployment checklist:** `docs/CHECKLIST.md` — review every phase.
 Everything else in the sidebar is marked **Planned** and is not implemented. See `docs/AGENTS.md` for the multi-agent design.
 
+**Phase 6 — done (Growth Analytics):** add your Instagram numbers per published post by hand (views, reach, likes, comments, saves, shares, profile visits, follows), or fetch them from Instagram's insights for posts published through the API (mock-tested, not verified on a live account). Missing numbers stay "n/a", never 0; engagement rate = (likes+comments+saves+shares)/reach and only when reach is known; groups under 5 posts are flagged "too few to trust". The **Growth Analyst** workflow reads only these recorded numbers and proposes small tests. Not available: audience demographics, competitor numbers, best-time-from-your-audience.
+
 ## Run (Windows, PowerShell, two terminals)
 ```powershell
 .\run-backend.ps1     # creates venv, migrates DB, serves http://127.0.0.1:8000  (docs at /docs)

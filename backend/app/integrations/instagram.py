@@ -51,6 +51,23 @@ class InstagramClient:
             raise _err(r, "connection test")
         return r.json()
 
+    def media_insights(self, media_id: str) -> dict[str, int]:
+        """Reads a published Reel's numbers. Returns only what Instagram actually returned (others stay unavailable)."""
+        try:
+            r = self.c.get(f"{self.s.ig_graph_base}/{media_id}/insights", headers=self._auth,
+                           params={"metric": "views,reach,likes,comments,saved,shares"})
+        except httpx.HTTPError as e:
+            raise InstagramError(f"Could not reach Instagram ({type(e).__name__}).")
+        if r.status_code != 200:
+            raise _err(r, "insights")
+        out: dict[str, int] = {}
+        names = {"saved": "saves"}
+        for m in r.json().get("data", []):
+            v = (m.get("values") or [{}])[0].get("value", (m.get("total_value") or {}).get("value"))
+            if isinstance(v, int) and v >= 0:
+                out[names.get(m.get("name"), m.get("name"))] = v
+        return out
+
     def publish_reel(self, video: Path, caption: str, share_to_feed: bool = True) -> tuple[str, str | None]:
         """Returns (media_id, permalink)."""
         s, size = self.s, video.stat().st_size

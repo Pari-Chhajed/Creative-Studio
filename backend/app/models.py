@@ -35,6 +35,7 @@ class Brand(Base):
     calendar_items: Mapped[list["CalendarItem"]] = relationship(cascade="all, delete-orphan")
     trends: Mapped[list["TrendObservation"]] = relationship(cascade="all, delete-orphan")
     render_jobs: Mapped[list["RenderJob"]] = relationship(cascade="all, delete-orphan")
+    metrics: Mapped[list["PostMetric"]] = relationship(cascade="all, delete-orphan")
     publish_attempts: Mapped[list["PublishAttempt"]] = relationship(cascade="all, delete-orphan")
     handoffs: Mapped[list["Handoff"]] = relationship(cascade="all, delete-orphan")
 
@@ -195,6 +196,7 @@ class CalendarItem(Base):
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))   # set ONLY by the explicit Approve action
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     post_url: Mapped[str | None] = mapped_column(String(1000))
+    external_id: Mapped[str | None] = mapped_column(String(100))   # platform media id (needed to read insights)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 
@@ -277,3 +279,26 @@ class Handoff(Base):
     notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+METRIC_FIELDS = ("views", "reach", "likes", "comments", "saves", "shares", "profile_visits", "follows")
+
+
+class PostMetric(Base):
+    """One snapshot of a post's numbers. A field left empty means 'not available', never zero."""
+    __tablename__ = "post_metrics"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    brand_id: Mapped[str] = mapped_column(ForeignKey("brands.id", ondelete="CASCADE"), nullable=False, index=True)
+    item_id: Mapped[str] = mapped_column(ForeignKey("calendar_items.id", ondelete="CASCADE"), nullable=False, index=True)
+    source: Mapped[str] = mapped_column(String(12), nullable=False)    # manual | instagram
+    captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    views: Mapped[int | None] = mapped_column(BigInteger)
+    reach: Mapped[int | None] = mapped_column(BigInteger)
+    likes: Mapped[int | None] = mapped_column(BigInteger)
+    comments: Mapped[int | None] = mapped_column(BigInteger)
+    saves: Mapped[int | None] = mapped_column(BigInteger)
+    shares: Mapped[int | None] = mapped_column(BigInteger)
+    profile_visits: Mapped[int | None] = mapped_column(BigInteger)
+    follows: Mapped[int | None] = mapped_column(BigInteger)
+    note: Mapped[str | None] = mapped_column(Text)

@@ -75,6 +75,11 @@ class MockProvider:
         return {"replies": [{"comment": f"[MOCK] comment {i + 1}", "reply": "[MOCK] Thank you!", "needs_human": i == 0,
                              "reason": "asks about price" if i == 0 else ""} for i in range(n)]}
 
+    def _growth_review(self, b, prompt):
+        return {"headline": f"[MOCK] review for {b}", "what_worked": [{"finding": "placeholder", "evidence": "n/a", "confidence": "low"}],
+                "what_did_not": [], "tests_next": [{"hypothesis": "mock", "how_to_test": "mock", "metric": "saves", "sample_needed": "5 posts"}],
+                "data_gaps": ["MOCK output"], "caution": "MOCK"}
+
     def _strategy(self, b, prompt):
         return {"summary": f"[MOCK] Strategy for {b}", "pillars": [{"name": "Proof", "description": "show real product"}],
                 "plan_30_days": [{"week": 1, "focus": "Awareness", "content_ideas": ["intro reel"]}],

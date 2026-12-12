@@ -7,7 +7,7 @@ from sqlalchemy import text
 
 from .config import get_settings
 from .database import describe_url, engine
-from .routers import ai, backup, brain, brands, calendar, creative, handoffs, publishing, reel
+from .routers import ai, backup, brain, brands, calendar, analytics, creative, handoffs, publishing, reel
 
 log = logging.getLogger("bgs")
 settings = get_settings()
@@ -53,6 +53,7 @@ app.include_router(creative.router)
 app.include_router(reel.router)
 app.include_router(handoffs.router)
 app.include_router(publishing.router)
+app.include_router(analytics.router)
 
 
 @app.get("/health")

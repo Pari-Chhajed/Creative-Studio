@@ -184,7 +184,7 @@ def test_agents_and_workflows_listing(client):
     agents = client.get("/api/agents").json()
     assert {a["key"] for a in agents if a["active"]} >= {"creative_director", "scriptwriter", "brand_guardian"}
     assert any(not a["active"] for a in agents)                                 # planned agents are labelled
-    assert {w["key"] for w in client.get("/api/workflows").json()} == {"reel_script", "brand_strategy", "content_plan", "trend_scan", "market_entry", "reach_kit", "comment_replies"}
+    assert {w["key"] for w in client.get("/api/workflows").json()} == {"reel_script", "brand_strategy", "content_plan", "trend_scan", "market_entry", "reach_kit", "comment_replies", "growth_review"}
 
 
 def test_backup_includes_runs_and_restores(client, brand):

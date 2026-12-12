@@ -79,6 +79,7 @@ def _clean_input(wf, brand_id: str, raw: dict, db: Session) -> dict:
         out[f.key] = v
     try:
         wf.validate(out)
+        wf.prepare(db, brand_id, out)
     except (ValueError, KeyError) as e:
         raise HTTPException(422, str(e) or "Invalid input.")
     return out

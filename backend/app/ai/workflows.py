@@ -117,6 +117,9 @@ class Workflow:
     def validate(self, inp: dict) -> None:
         """Raise ValueError with a user-readable message for bad input."""
 
+    def prepare(self, db, brand_id: str, inp: dict) -> None:
+        """Optionally add server-built (underscore) inputs, e.g. numbers from the database. May raise ValueError."""
+
     def next(self, inp: dict, steps: list) -> StepSpec | None:  # pragma: no cover
         raise NotImplementedError
 
@@ -444,4 +447,36 @@ class CommentReplies(_GenApprove):
             {"kind": "replies", "title": f"Replies ({len((data or {}).get('replies', []))})", "content": data}])
 
 
-WORKFLOWS: dict[str, Workflow] = {w.key: w for w in (ReelScript(), BrandStrategy(), ContentPlan(), TrendScan(), MarketEntry(), ReachKit(), CommentReplies())}
+REVIEW_GROWTH_SHAPE = ('{"headline":"","what_worked":[{"finding":"","evidence":"which posts/numbers","confidence":"low|medium|high"}],'
+                       '"what_did_not":[{"finding":"","evidence":"","confidence":"low|medium|high"}],'
+                       '"tests_next":[{"hypothesis":"","how_to_test":"","metric":"","sample_needed":""}],"data_gaps":[""],"caution":""}')
+
+
+class GrowthReview(_GenApprove):
+    key, title, agent, task, gen = "growth_review", "Growth review (from your numbers)", "growth_analyst", "growth_review", "review"
+    description = ("The Growth Analyst reads the numbers you recorded for published posts, says what seems to work and what does not, and proposes "
+                   "small tests. It only uses your recorded numbers and says when the sample is too small.")
+    agents = ["growth_analyst"]
+    fields = [Field("question", "What do you want to understand? (optional)", "textarea", False, max_len=1000)]
+    approve_title = "Save this growth review?"
+
+    def prepare(self, db, brand_id, out):
+        from ..services import analytics
+        try:
+            out["_metrics"] = analytics.digest(db, brand_id)
+        except analytics.AnalyticsError as e:
+            raise ValueError(str(e))
+
+    def prompt(self, inp):
+        return ("Analyse ONLY the numbers below. With fewer than ~5 posts per group, call differences 'hints', never proven. Never invent "
+                "metrics, benchmarks or causes you cannot see; list missing data under data_gaps. Propose small, cheap tests.\n"
+                f"OWNER QUESTION: {inp.get('question', 'what should I do next?')}\nNUMBERS:\n{inp.get('_metrics', '')}\n"
+                f"Return JSON shaped like:\n{REVIEW_GROWTH_SHAPE}")
+
+    def finish(self, inp, steps):
+        a, data = self._final(steps)
+        return _result("rejected by you") if _rejected(a) else _result("growth review saved", artifacts=[
+            {"kind": "growth_review", "title": "Growth review", "content": data}])
+
+
+WORKFLOWS: dict[str, Workflow] = {w.key: w for w in (ReelScript(), BrandStrategy(), ContentPlan(), TrendScan(), MarketEntry(), ReachKit(), CommentReplies(), GrowthReview())}

@@ -54,3 +54,9 @@ Status key: [ ] todo · [x] done. Review this file at the end of every phase.
 - [ ] Web search sends only model-written queries (not Brand Brain text) to Tavily/Brave; free quotas apply. Review queries in the run's "Audit" view.
 - [ ] Reach tools never send messages. Outreach drafts are copy-paste for people you already know or who opted in. Keep it that way.
 - [ ] Media still lives in backend/storage (local). Move to Supabase Storage / S3 before deploying, and set PUBLIC_MEDIA_BASE_URL only then.
+
+## Added in Phase 6
+- [x] Analytics never turns missing data into zero; small samples are labelled; the AI is told to use only recorded numbers (tested).
+- [ ] Instagram insights fetch is unverified on a live account; metric names/permissions (instagram_manage_insights) may need adjusting.
+- [ ] Numbers are snapshots you add; there is no scheduled auto-fetch yet (add a job/cron after deployment, respecting rate limits).
+- [ ] No auth yet: before any public deployment anyone with the URL could read analytics and publish. Authentication is the next hard requirement.

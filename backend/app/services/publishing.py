@@ -112,7 +112,7 @@ def run_attempt(session_factory, attempt_id: str, storage: Storage, client_facto
         try:
             asset = db.get(Asset, it.media_asset_id)
             media_id, link = client_factory().publish_reel(storage.path(asset.storage_key), full_caption(it))
-            it.status, it.published_at, it.post_url = "published", datetime.now(timezone.utc), link
+            it.status, it.published_at, it.post_url, it.external_id = "published", datetime.now(timezone.utc), link, media_id
             att.status, att.detail = "success", f"Instagram media id {media_id}"
         except (ig.InstagramError, OSError) as e:
             att.status, att.detail = "failed", str(e)[:1000]

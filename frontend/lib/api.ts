@@ -181,3 +181,18 @@ export const publishing = {
   attempts: (b: string, id: string) => call<Attempt[]>(`/api/brands/${b}/calendar/${id}/attempts`),
   all: (b: string) => call<CalItem[]>(`/api/brands/${b}/calendar`),
 };
+
+// ---------------- Growth analytics ----------------
+export const METRICS = ['views', 'reach', 'likes', 'comments', 'saves', 'shares', 'profile_visits', 'follows'] as const;
+export type MetricKey = (typeof METRICS)[number];
+export type MetricValues = Record<MetricKey, number | null>;
+export type PostStat = { item_id: string; title: string; content_type: string; published_at: string | null; post_url: string | null; can_fetch: boolean;
+  snapshot_at: string | null; source: string | null; metrics: MetricValues | null; engagement_rate: number | null };
+export type Group = { label: string; posts: number; avg_engagement_rate: number | null; enough_data: boolean };
+export type AnalyticsSummary = { posts: PostStat[]; totals: Record<MetricKey, { sum: number | null; posts_with_data: number }>;
+  by_type: Group[]; by_weekday: Group[]; top: string[]; notes: string[]; min_sample: number };
+export const analytics = {
+  get: (b: string) => call<AnalyticsSummary>(`/api/brands/${b}/analytics`),
+  add: (b: string, id: string, v: Partial<Record<MetricKey, number>> & { note?: string }) => call<unknown>(`/api/brands/${b}/calendar/${id}/metrics`, json('POST', v)),
+  fetchIg: (b: string, id: string) => call<unknown>(`/api/brands/${b}/calendar/${id}/metrics/fetch`, { method: 'POST' }),
+};

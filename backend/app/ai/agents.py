@@ -62,7 +62,7 @@ AGENTS: dict[str, Agent] = {a.key: a for a in [
 ]}
 
 # Honest status for the UI: which agents actually run today.
-ACTIVE = {"marketing_director", "creative_director", "scriptwriter", "brand_guardian", "occasion_planner", "trend_research", "reach_strategist", "community_manager"}
+ACTIVE = {"marketing_director", "creative_director", "scriptwriter", "brand_guardian", "occasion_planner", "trend_research", "reach_strategist", "community_manager", "growth_analyst"}
 
 
 def system_prompt(agent_key: str, brand_context: str, content_rules: str = DEFAULT_CONTENT_RULES, trends: str = "") -> str:

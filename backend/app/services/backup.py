@@ -10,16 +10,16 @@ from sqlalchemy import DateTime, inspect
 from sqlalchemy.orm import Session
 
 from ..models import (AppSetting, Artifact, Asset, Brand, BrandProfile, CalendarItem, KnowledgeItem, Product,
-                      Handoff, PublishAttempt, RenderJob, RunStep, TrendObservation, WorkflowRun)
+                      Handoff, PostMetric, PublishAttempt, RenderJob, RunStep, TrendObservation, WorkflowRun)
 from ..schemas import BackupFile, ImportResult
 
-SCHEMA_VERSION = 5
-SUPPORTED = {1, 2, 3, 4, 5}
+SCHEMA_VERSION = 6
+SUPPORTED = {1, 2, 3, 4, 5, 6}
 # Parents before children so foreign keys are satisfied on import.
 TABLES = [("brands", Brand), ("brand_profiles", BrandProfile), ("products", Product),
           ("knowledge_items", KnowledgeItem), ("assets", Asset), ("workflow_runs", WorkflowRun),
           ("run_steps", RunStep), ("artifacts", Artifact), ("calendar_items", CalendarItem),
-          ("publish_attempts", PublishAttempt), ("handoffs", Handoff),
+          ("post_metrics", PostMetric), ("publish_attempts", PublishAttempt), ("handoffs", Handoff),
           ("trend_observations", TrendObservation), ("render_jobs", RenderJob), ("app_settings", AppSetting)]
 
 

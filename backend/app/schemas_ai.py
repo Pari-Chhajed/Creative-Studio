@@ -96,5 +96,6 @@ class CalendarOut(CalendarIn):
     approved_at: datetime | None
     published_at: datetime | None
     post_url: str | None
+    external_id: str | None = None
     created_at: datetime
     updated_at: datetime
