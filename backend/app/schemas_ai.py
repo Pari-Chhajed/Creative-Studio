@@ -17,6 +17,7 @@ class StepOut(BaseModel):
     kind: str
     agent: str
     status: str
+    prompt: str | None
     output: Any | None
     decision: Any | None
     tokens_in: int
@@ -46,7 +47,7 @@ class RunDetail(RunOut):
 
 
 class Decision(BaseModel):
-    action: Literal["approve", "reject"]
+    action: Literal["approve", "reject", "revise"]
     choice: int | None = None
     note: str | None = Field(default=None, max_length=1000)
 

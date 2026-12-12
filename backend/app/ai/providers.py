@@ -19,13 +19,15 @@ class AIResult:
     text: str
     tokens_in: int = 0
     tokens_out: int = 0
+    sources: list[dict] | None = None   # grounded web sources [{title, uri}] when live search was used
 
 
 class AIProvider(Protocol):
     name: str
     is_mock: bool
 
-    def generate(self, task: str, system: str, prompt: str, *, json_mode: bool = True, max_tokens: int = 4096) -> AIResult: ...
+    def generate(self, task: str, system: str, prompt: str, *, json_mode: bool = True, max_tokens: int = 4096,
+                 search: bool = False) -> AIResult: ...
 
 
 class GeminiProvider:
@@ -37,12 +39,15 @@ class GeminiProvider:
         self._key, self.model = api_key, model
         self._client = client or httpx.Client(timeout=120)
 
-    def generate(self, task, system, prompt, *, json_mode=True, max_tokens=4096) -> AIResult:
+    def generate(self, task, system, prompt, *, json_mode=True, max_tokens=4096, search=False) -> AIResult:
+        # Gemini cannot combine JSON mode with the search tool; the prompt still demands JSON and parse_json is tolerant.
+        json_mode = json_mode and not search
         body = {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"maxOutputTokens": max_tokens, "temperature": 0.8,
                                  **({"responseMimeType": "application/json"} if json_mode else {})},
+            **({"tools": [{"google_search": {}}]} if search else {}),
         }
         last = "unknown error"
         for attempt in range(3):
@@ -81,7 +86,13 @@ class GeminiProvider:
         if not text.strip():
             raise ProviderError(f"Gemini returned an empty answer (finishReason={cands[0].get('finishReason')}).")
         u = data.get("usageMetadata") or {}
-        return AIResult(text, int(u.get("promptTokenCount", 0)), int(u.get("candidatesTokenCount", 0)))
+        chunks = ((cands[0].get("groundingMetadata") or {}).get("groundingChunks")) or []
+        sources, seen = [], set()
+        for c in chunks:
+            w = c.get("web") or {}
+            if w.get("uri") and w["uri"] not in seen:
+                seen.add(w["uri"]); sources.append({"title": str(w.get("title", ""))[:200], "uri": str(w["uri"])[:1000]})
+        return AIResult(text, int(u.get("promptTokenCount", 0)), int(u.get("candidatesTokenCount", 0)), sources or None)
 
 
 def get_provider() -> AIProvider:

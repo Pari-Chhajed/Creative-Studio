@@ -78,6 +78,9 @@ class BackupFile(BaseModel):
     run_steps: list[dict] = []
     artifacts: list[dict] = []
     calendar_items: list[dict] = []
+    trend_observations: list[dict] = []
+    render_jobs: list[dict] = []
+    app_settings: list[dict] = []
 
 
 class ImportResult(BaseModel):

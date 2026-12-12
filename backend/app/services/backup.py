@@ -9,16 +9,17 @@ from datetime import datetime, timezone
 from sqlalchemy import DateTime, inspect
 from sqlalchemy.orm import Session
 
-from ..models import (Artifact, Asset, Brand, BrandProfile, CalendarItem, KnowledgeItem, Product, RunStep,
-                      WorkflowRun)
+from ..models import (AppSetting, Artifact, Asset, Brand, BrandProfile, CalendarItem, KnowledgeItem, Product,
+                      RenderJob, RunStep, TrendObservation, WorkflowRun)
 from ..schemas import BackupFile, ImportResult
 
-SCHEMA_VERSION = 3
-SUPPORTED = {1, 2, 3}
+SCHEMA_VERSION = 4
+SUPPORTED = {1, 2, 3, 4}
 # Parents before children so foreign keys are satisfied on import.
 TABLES = [("brands", Brand), ("brand_profiles", BrandProfile), ("products", Product),
           ("knowledge_items", KnowledgeItem), ("assets", Asset), ("workflow_runs", WorkflowRun),
-          ("run_steps", RunStep), ("artifacts", Artifact), ("calendar_items", CalendarItem)]
+          ("run_steps", RunStep), ("artifacts", Artifact), ("calendar_items", CalendarItem),
+          ("trend_observations", TrendObservation), ("render_jobs", RenderJob), ("app_settings", AppSetting)]
 
 
 class UnsupportedBackup(Exception):

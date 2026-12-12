@@ -31,6 +31,15 @@ Status key: [ ] todo · [x] done. Review this file at the end of every phase.
 - NO cold DMs / mass messaging / follow-unfollow / scraping. API allows replies only within 24h of a user message, or one private reply to a comment.
 - Every publish and every outgoing message requires explicit approval; all attempts logged.
 
+## Added in Phase 4 / creative control
+- [x] FFmpeg is only ever called with argument lists (never a shell); caption text goes through files, not filter strings; tested.
+- [x] Render inputs must come from the brand's own library; unknown-rights audio refused unless confirmed.
+- [x] Editable content rules cannot remove the fixed rules (JSON-only, honesty, no impersonation) — tested.
+- [ ] Draft voiceover uses the Windows engine (Windows-only; licence unverifiable -> marked 'unknown'). Replace with a licensed TTS provider if used commercially.
+- [ ] Rendering runs in-process (one at a time). On a cloud host use a worker/queue and cloud storage; set a disk quota.
+- [ ] Live trend search sends the question (and brand context) to Google. Review what the Brand Brain contains before enabling on the free tier.
+- [ ] Rules editing has no auth today (single local user). Add auth before deploying.
+
 ## Added in Phase 3
 - [ ] Prompt-injection review: Brand Brain text (user-written) and future web/trend inputs reach prompts; agents never get tools that can publish or delete without approval (true today).
 - [ ] AI keys: Gemini key lives only in backend/.env; rotate if ever shared. Free-tier data-use notice is shown in the UI.

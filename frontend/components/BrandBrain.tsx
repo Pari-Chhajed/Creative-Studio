@@ -12,6 +12,7 @@ const PROFILE_FIELDS: [keyof Profile, string, string][] = [
   ['tone_of_voice', 'Tone of voice', 'e.g. warm, premium, never pushy.'], ['visual_identity', 'Visual identity', 'Look, lighting, props, mood.'],
   ['pricing_offers', 'Pricing & offers', ''], ['claims_allowed', 'Claims you may make', 'e.g. 925 hallmarked silver.'],
   ['claims_restricted', 'Claims you must NEVER make', 'The AI is told these are forbidden.'],
+  ['creative_rules', 'Creative rules for THIS brand (editable any time)', 'Added to the global rules in Settings. e.g. "lead with a trend", "festive tone", "avoid close-up hands this month".'],
 ];
 const RIGHTS: Rights[] = ['unknown', 'owned', 'licensed', 'influencer_permitted'];
 const lines = (s: string) => s.split('\n').map(x => x.trim()).filter(Boolean);

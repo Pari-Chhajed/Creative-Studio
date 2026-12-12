@@ -26,12 +26,13 @@ class ProfileIn(BaseModel):
     pricing_offers: str | None = LongText
     claims_allowed: str | None = LongText
     claims_restricted: str | None = LongText
+    creative_rules: str | None = LongText
     colors: list[str] = Field(default_factory=list, max_length=30)
     fonts: list[str] = Field(default_factory=list, max_length=30)
     socials: dict[str, str] = Field(default_factory=dict)
 
     @field_validator("story", "mission", "positioning", "audience", "customer_problems", "tone_of_voice",
-                     "visual_identity", "pricing_offers", "claims_allowed", "claims_restricted")
+                     "visual_identity", "pricing_offers", "claims_allowed", "claims_restricted", "creative_rules")
     @classmethod
     def _s(cls, v):
         return _strip(v)
@@ -134,6 +135,8 @@ class AssetOut(BaseModel):
     size_bytes: int
     rights: str
     license_note: str | None
+    license_source: str | None
+    permitted_use: str | None
     notes: str | None
     created_at: datetime
 
@@ -141,6 +144,8 @@ class AssetOut(BaseModel):
 class AssetPatch(BaseModel):
     rights: Rights | None = None
     license_note: str | None = Field(default=None, max_length=2000)
+    license_source: str | None = Field(default=None, max_length=300)
+    permitted_use: str | None = Field(default=None, max_length=300)
     notes: str | None = Field(default=None, max_length=5000)
     product_id: str | None = None
 

@@ -4,30 +4,34 @@ import { api, Brand } from '../lib/api';
 import BrandBrain from '../components/BrandBrain';
 import AiTeam from '../components/AiTeam';
 import CalendarView from '../components/CalendarView';
+import TrendIntel from '../components/TrendIntel';
+import ReelFactory from '../components/ReelFactory';
+import AudioStudio from '../components/AudioStudio';
+import SettingsView from '../components/SettingsView';
 
 const CATEGORIES = ['Silver jewellery', 'Planner app / Software', 'Retail', 'Other'];
 
 // Only modules marked live are implemented. Everything else is honestly labelled.
-const NAV: { label: string; icon: string; live?: 'overview' | 'brands' | 'brain' | 'team' | 'calendar' }[] = [
+const NAV: { label: string; icon: string; live?: 'overview' | 'brands' | 'brain' | 'team' | 'calendar' | 'trends' | 'lab' | 'reel' | 'audio' | 'settings' }[] = [
   { label: 'Overview', icon: '◫', live: 'overview' },
   { label: 'My Brands', icon: '◇', live: 'brands' },
   { label: 'Brand Brain', icon: '◈', live: 'brain' },
   { label: 'AI Marketing Team', icon: '✳', live: 'team' },
-  { label: 'Trend Intelligence', icon: '⌁' },
-  { label: 'Creative Trend Lab', icon: '✦' },
-  { label: 'Reel Factory', icon: '▶' },
+  { label: 'Trend Intelligence', icon: '⌁', live: 'trends' },
+  { label: 'Creative Trend Lab', icon: '✦', live: 'lab' },
+  { label: 'Reel Factory', icon: '▶', live: 'reel' },
   { label: 'Content Calendar', icon: '▦', live: 'calendar' },
-  { label: 'Audio Studio', icon: '♫' },
+  { label: 'Audio Studio', icon: '♫', live: 'audio' },
   { label: 'Publishing Centre', icon: '↗' },
   { label: 'Growth Analytics', icon: '▥' },
-  { label: 'Settings', icon: '⚙' },
+  { label: 'Settings', icon: '⚙', live: 'settings' },
 ];
 
 type Draft = { name: string; category: string; website: string; description: string };
 const blank: Draft = { name: '', category: CATEGORIES[0], website: '', description: '' };
 
 export default function Home() {
-  const [view, setView] = useState<'overview' | 'brands' | 'brain' | 'team' | 'calendar'>('overview');
+  const [view, setView] = useState<'overview' | 'brands' | 'brain' | 'team' | 'calendar' | 'trends' | 'lab' | 'reel' | 'audio' | 'settings'>('overview');
   const [brands, setBrands] = useState<Brand[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -122,7 +126,7 @@ export default function Home() {
         <header>
           <div>
             <label>YOUR PRIVATE MARKETING WORKSPACE</label>
-            <h1>{view === 'overview' ? 'Good ideas deserve great execution.' : view === 'brands' ? 'My Brands' : view === 'brain' ? 'Brand Brain' : view === 'team' ? 'AI Marketing Team' : 'Content Calendar'}</h1>
+            <h1>{view === 'overview' ? 'Good ideas deserve great execution.' : view === 'brands' ? 'My Brands' : ({ brain: 'Brand Brain', team: 'AI Marketing Team', calendar: 'Content Calendar', trends: 'Trend Intelligence', lab: 'Creative Trend Lab', reel: 'Reel Factory', audio: 'Audio Studio', settings: 'Settings' } as Record<string, string>)[view]}</h1>
             <p>{selected ? <>Working on <b>{selected.name}</b></> : 'One studio. Every brand. A smarter creative process.'}</p>
           </div>
           <div className="actions">
@@ -143,11 +147,20 @@ export default function Home() {
           </div>
         )}
 
-        {(['brain', 'team', 'calendar'] as const).includes(view as 'brain') && (selected ? (
-          view === 'brain' ? <BrandBrain brandId={selected.id} brandName={selected.name} onError={setError} onNotice={m => { setError(''); setNotice(m); }} />
-          : view === 'team' ? <AiTeam brandId={selected.id} onError={setError} onNotice={m => { setError(''); setNotice(m); }} />
-          : <CalendarView brandId={selected.id} onError={setError} onNotice={m => { setError(''); setNotice(m); }} />
-        ) : <article className="empty"><b>◈</b><h3>Select a brand first</h3><p>Open My Brands and press “Select” on the brand you want to work on.</p></article>)}
+        {view === 'settings' && <SettingsView onError={setError} onNotice={m => { setError(''); setNotice(m); }} />}
+
+        {!['overview', 'brands', 'settings'].includes(view) && (selected ? (() => {
+          const common = { onError: setError, onNotice: (m: string) => { setError(''); setNotice(m); } };
+          switch (view) {
+            case 'brain': return <BrandBrain key={selected.id} brandId={selected.id} brandName={selected.name} {...common} />;
+            case 'team': return <AiTeam key={selected.id} brandId={selected.id} {...common} />;
+            case 'lab': return <AiTeam key={'lab' + selected.id} brandId={selected.id} initialWorkflow="reel_script" lab {...common} />;
+            case 'calendar': return <CalendarView key={selected.id} brandId={selected.id} {...common} />;
+            case 'trends': return <TrendIntel key={selected.id} brandId={selected.id} onOpenTeam={() => setView('team')} {...common} />;
+            case 'reel': return <ReelFactory key={selected.id} brandId={selected.id} {...common} />;
+            case 'audio': return <AudioStudio key={selected.id} brandId={selected.id} {...common} />;
+          }
+        })() : <article className="empty"><b>◈</b><h3>Select a brand first</h3><p>Open My Brands and press “Select” on the brand you want to work on.</p></article>)}
 
         {(view === 'overview' || view === 'brands') && <>
         <label>PORTFOLIO</label>

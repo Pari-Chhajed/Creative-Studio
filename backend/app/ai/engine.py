@@ -7,9 +7,10 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
-from ..models import Artifact, CalendarItem, RunStep, WorkflowRun, utcnow
+from ..models import Artifact, CalendarItem, RunStep, TrendObservation, WorkflowRun, utcnow
 from ..services.brain import BrainService
 from .agents import system_prompt
+from .rules import rules_for_brand, trends_for_brand
 from .providers import AIProvider, ProviderError, parse_json
 from .workflows import WORKFLOWS, StepSpec
 
@@ -86,7 +87,8 @@ def _advance(db: Session, run_id: str, provider: AIProvider) -> None:
                 raise BudgetExceeded(f"This run reached its token cap ({s.ai_run_token_cap}).")
             if month_tokens(db) >= s.ai_monthly_token_budget:
                 raise BudgetExceeded(f"Monthly token budget reached ({s.ai_monthly_token_budget}). Raise AI_MONTHLY_TOKEN_BUDGET to continue.")
-            system = system_prompt(spec.agent, BrainService(db).context_text(run.brand_id))
+            system = system_prompt(spec.agent, BrainService(db).context_text(run.brand_id), rules_for_brand(db, run.brand_id),
+                                   trends_for_brand(db, run.brand_id))
             data, tin, tout = _call(provider, spec, system)
         except (ProviderError, BudgetExceeded, ValueError) as exc:
             return _fail(db, run, step, str(exc))
@@ -96,16 +98,22 @@ def _advance(db: Session, run_id: str, provider: AIProvider) -> None:
 
 
 def _call(provider: AIProvider, spec: StepSpec, system: str):
-    res = provider.generate(spec.task, system, spec.prompt, json_mode=True)
+    res = provider.generate(spec.task, system, spec.prompt, json_mode=True, search=spec.search)
     tin, tout = res.tokens_in, res.tokens_out
+
+    def parsed(r):
+        data = parse_json(r.text)
+        if r.sources:
+            data["_sources"] = r.sources  # grounded web sources, kept with the output for transparency
+        return data
     try:
-        return parse_json(res.text), tin, tout
+        return parsed(res), tin, tout
     except ValueError:  # one repair attempt
         fix = provider.generate(spec.task, system, spec.prompt + "\n\nYour previous reply was not valid JSON. "
-                                "Reply again with ONLY the JSON object.", json_mode=True)
+                                "Reply again with ONLY the JSON object.", json_mode=True, search=spec.search)
         tin, tout = tin + fix.tokens_in, tout + fix.tokens_out
         try:
-            return parse_json(fix.text), tin, tout
+            return parsed(fix), tin, tout
         except ValueError:
             raise ValueError("The AI did not return valid JSON twice in a row. Press Resume to try again.")
 
@@ -130,6 +138,10 @@ def _complete(db: Session, run: WorkflowRun, wf, steps) -> None:
         ci = _calendar_from_plan(run, it)
         if ci:
             db.add(ci)
+    for t in result.get("trends", []):
+        obs = _trend_from_obs(run, t)
+        if obs:
+            db.add(obs)
     run.status, run.outcome = "completed", result["outcome"]
     db.commit()
 
@@ -148,3 +160,21 @@ def _calendar_from_plan(run: WorkflowRun, it: dict) -> CalendarItem | None:
     tags = [str(t)[:60] for t in (it.get("hashtags") or []) if str(t).strip()][:30]
     return CalendarItem(brand_id=run.brand_id, title=title, content_type=ctype, status="draft", scheduled_for=when,
                         caption=(it.get("caption_draft") or None), hashtags=tags, notes=(it.get("idea") or None))
+
+
+def _trend_from_obs(run: WorkflowRun, o: dict) -> TrendObservation | None:
+    topic = str(o.get("topic") or "").strip()[:200]
+    if not topic:
+        return None
+    try:
+        when = datetime.fromisoformat(str(o.get("observed_on")))
+        when = when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+    except ValueError:
+        when = utcnow()
+    srcs = o.get("_sources") or []
+    url = str(o.get("source_url") or "").strip() or (srcs[0]["uri"] if srcs else None)
+    kind = o.get("kind") if o.get("kind") in ("format", "audio", "hook", "visual", "competitor", "market") else "other"
+    conf = o.get("confidence") if o.get("confidence") in ("low", "medium", "high") else "low"
+    return TrendObservation(brand_id=run.brand_id, kind=kind, topic=topic, summary=(str(o.get("summary") or "")[:2000] or None),
+                            source_url=(url[:1000] if url else None), source_title=(srcs[0]["title"][:300] if srcs else None),
+                            observed_at=when, confidence=conf, origin="ai_search")

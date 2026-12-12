@@ -40,5 +40,8 @@ Schedule → Occasion Planner + Trend Research (parallel) → Creative Director 
 ## Honest limits
 Agents draft; you decide. No agent can see private social data or guarantee virality. Trend and audio findings are only as good as the sources you give or the search tool returns, and are labelled with source/date/confidence. Paid API usage stays off until you add a key.
 
+## Update (creative control)
+All approval steps support **Revise** with notes (up to 6 rounds, previously shown options are fed back as 'do not repeat'). Active agents now include Trend Research (live search via Gemini grounding). Workflows: reel_script, brand_strategy, content_plan, trend_scan, market_entry. Content rules are editable (Settings + per brand).
+
 ## Implemented so far (Phase 3)
 Active agents: Marketing Director, Creative Director, Scriptwriter, Brand Guardian, Occasion Planner. Workflows: `reel_script`, `brand_strategy`, `content_plan`. Engine: `backend/app/ai/` (providers, agents, workflows, engine). Every run, step, prompt, output, decision and token count is stored. Not yet: scheduled/webhook triggers, parallel steps, web-search tool, remaining agents (they are shown as "Planned" in the UI).

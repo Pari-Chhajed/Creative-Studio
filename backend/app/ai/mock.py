@@ -14,16 +14,18 @@ class MockProvider:
     name = "mock"
     is_mock = True
 
-    def generate(self, task, system, prompt, *, json_mode=True, max_tokens=4096) -> AIResult:
+    def generate(self, task, system, prompt, *, json_mode=True, max_tokens=4096, search=False) -> AIResult:
         b = _brand(system)
         fn = getattr(self, f"_{task}", None)
         data = fn(b, prompt) if fn else {"note": f"MOCK: no canned answer for task '{task}'"}
         text = json.dumps(data, ensure_ascii=False)
-        return AIResult(text, tokens_in=len(system + prompt) // 4, tokens_out=len(text) // 4)
+        return AIResult(text, tokens_in=len(system + prompt) // 4, tokens_out=len(text) // 4,
+                        sources=[{"title": "mock source (no real search)", "uri": "https://example.invalid/mock"}] if search else None)
 
     def _concepts(self, b, prompt):
+        rnd = "R2 " if "USER FEEDBACK" in prompt else ""
         return {"concepts": [{
-            "name": f"[MOCK] Concept {i}", "core_idea": f"Placeholder idea {i} for {b}. Connect a real AI key for real concepts.",
+            "name": f"[MOCK] {rnd}Concept {i}", "core_idea": f"Placeholder idea {i} for {b}. Connect a real AI key for real concepts.",
             "first_frame_hook": "Close-up reveal in the first second", "audience_psychology": "Curiosity and desire",
             "story": "Problem -> reveal -> payoff", "scenes": [
                 {"n": 1, "description": "Hook shot", "camera": "macro, slow push-in", "duration_s": 2},
@@ -47,6 +49,16 @@ class MockProvider:
             return {"verdict": "revise", "issues": [{"severity": "medium", "where": "hook", "problem": "[MOCK] too generic",
                                                      "fix": "make it specific"}], "restricted_claim_hits": []}
         return {"verdict": "pass", "issues": [], "restricted_claim_hits": []}
+
+    def _trend_scan(self, b, prompt):
+        return {"observations": [{"topic": f"[MOCK] Trend {i}", "kind": k, "summary": "Placeholder. Add a Gemini key for real, sourced trends.",
+                                  "source_url": None, "observed_on": "2026-12-01", "confidence": "low"}
+                                 for i, k in enumerate(("format", "hook", "audio"), 1)], "caveats": ["MOCK output, nothing was searched"]}
+
+    def _market_entry(self, b, prompt):
+        return {"market_snapshot": f"[MOCK] snapshot for {b}", "segments": ["placeholder segment"], "competitor_gaps": ["placeholder gap"],
+                "channels": [{"name": "Instagram Reels", "why": "mock"}], "plan": [{"phase": "0-30 days", "actions": ["mock action"]}],
+                "tests": ["mock test"], "risks": ["MOCK output"], "assumptions": ["nothing was researched"]}
 
     def _strategy(self, b, prompt):
         return {"summary": f"[MOCK] Strategy for {b}", "pillars": [{"name": "Proof", "description": "show real product"}],

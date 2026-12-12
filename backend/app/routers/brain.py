@@ -101,10 +101,12 @@ def list_assets(bid: str, kind: str | None = None, s: BrainService = Depends(svc
 @nf
 def upload_asset(bid: str, file: UploadFile = File(...), rights: Rights = Form("unknown"),
                  license_note: str | None = Form(None), notes: str | None = Form(None),
-                 product_id: str | None = Form(None), s: BrainService = Depends(svc)):
+                 product_id: str | None = Form(None), license_source: str | None = Form(None),
+                 permitted_use: str | None = Form(None), s: BrainService = Depends(svc)):
     try:
         return s.upload(bid, file.filename or "file", file.file, get_settings().max_upload_bytes,
-                        rights=rights, license_note=license_note, notes=notes, product_id=product_id or None)
+                        rights=rights, license_note=license_note, notes=notes, product_id=product_id or None,
+                        license_source=license_source, permitted_use=permitted_use)
     except BadUpload as e:
         raise HTTPException(422, str(e))
 

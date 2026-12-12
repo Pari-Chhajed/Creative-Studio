@@ -110,7 +110,8 @@ class BrainService:
         return list(self.db.scalars(q.order_by(Asset.created_at.desc())))
 
     def upload(self, brand_id: str, filename: str, stream: BinaryIO, max_bytes: int, *, rights: str,
-               license_note: str | None, notes: str | None, product_id: str | None) -> Asset:
+               license_note: str | None, notes: str | None, product_id: str | None,
+               license_source: str | None = None, permitted_use: str | None = None) -> Asset:
         assert self.storage is not None
         self.brand(brand_id)
         name = os.path.basename(filename.replace("\\", "/")).strip()[:255] or "file"
@@ -129,7 +130,8 @@ class BrainService:
             raise BadUpload("File is empty.")
         asset = Asset(brand_id=brand_id, product_id=product_id, kind=kind, original_name=name, storage_key=key,
                       mime_type=mime, size_bytes=size, sha256=digest, rights=rights,
-                      license_note=(license_note or "").strip() or None, notes=(notes or "").strip() or None)
+                      license_note=(license_note or "").strip() or None, notes=(notes or "").strip() or None,
+                      license_source=(license_source or "").strip()[:300] or None, permitted_use=(permitted_use or "").strip()[:300] or None)
         try:
             self.db.add(asset); self.db.commit()
         except Exception:

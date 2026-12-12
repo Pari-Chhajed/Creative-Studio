@@ -33,6 +33,8 @@ class Brand(Base):
     runs: Mapped[list["WorkflowRun"]] = relationship(cascade="all, delete-orphan")
     artifacts: Mapped[list["Artifact"]] = relationship(cascade="all, delete-orphan")
     calendar_items: Mapped[list["CalendarItem"]] = relationship(cascade="all, delete-orphan")
+    trends: Mapped[list["TrendObservation"]] = relationship(cascade="all, delete-orphan")
+    render_jobs: Mapped[list["RenderJob"]] = relationship(cascade="all, delete-orphan")
 
 
 class BrandProfile(Base):
@@ -50,6 +52,7 @@ class BrandProfile(Base):
     pricing_offers: Mapped[str | None] = mapped_column(Text)
     claims_allowed: Mapped[str | None] = mapped_column(Text)
     claims_restricted: Mapped[str | None] = mapped_column(Text)
+    creative_rules: Mapped[str | None] = mapped_column(Text)  # per-brand editable content rules (added to the global ones)
     colors: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     fonts: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     socials: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
@@ -110,6 +113,8 @@ class Asset(Base):
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     rights: Mapped[str] = mapped_column(String(30), nullable=False, default="unknown")
     license_note: Mapped[str | None] = mapped_column(Text)
+    license_source: Mapped[str | None] = mapped_column(String(300))  # where an audio licence comes from
+    permitted_use: Mapped[str | None] = mapped_column(String(300))   # e.g. "commercial ads, 12 months"
     notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
@@ -185,3 +190,49 @@ class CalendarItem(Base):
     notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+class AppSetting(Base):
+    """Small key/value store for editable global settings (e.g. global content rules)."""
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+TREND_KINDS = ("format", "audio", "hook", "visual", "competitor", "market", "other")
+
+
+class TrendObservation(Base):
+    """A dated, sourced observation. Never presented as live truth: always carries source, date and confidence."""
+    __tablename__ = "trend_observations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    brand_id: Mapped[str] = mapped_column(ForeignKey("brands.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False, default="other")
+    topic: Mapped[str] = mapped_column(String(200), nullable=False)
+    summary: Mapped[str | None] = mapped_column(Text)
+    source_url: Mapped[str | None] = mapped_column(String(1000))
+    source_title: Mapped[str | None] = mapped_column(String(300))
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, index=True)
+    confidence: Mapped[str] = mapped_column(String(10), nullable=False, default="low")  # low | medium | high
+    origin: Mapped[str] = mapped_column(String(20), nullable=False, default="manual")    # manual | ai_search
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class RenderJob(Base):
+    __tablename__ = "render_jobs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    brand_id: Mapped[str] = mapped_column(ForeignKey("brands.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(30), nullable=False)       # photos_to_reel | video_to_vertical
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="queued", index=True)  # queued|running|done|failed
+    params: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    output_asset_id: Mapped[str | None] = mapped_column(ForeignKey("assets.id", ondelete="SET NULL"))
+    warnings: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    error: Mapped[str | None] = mapped_column(Text)
+    log_tail: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

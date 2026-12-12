@@ -59,6 +59,10 @@ def _clean_input(wf, brand_id: str, raw: dict, db: Session) -> dict:
             continue
         if len(v) > f.max_len:
             raise HTTPException(422, f"'{f.label}' is too long (max {f.max_len}).")
+        if f.type == "checkbox":
+            v = "true" if v.lower() in ("true", "1", "on", "yes") else ""
+            if not v:
+                continue
         if f.type == "number" and not v.lstrip("-").isdigit():
             raise HTTPException(422, f"'{f.label}' must be a number.")
         if f.type == "product":
@@ -86,7 +90,7 @@ def start_run(bid: str, data: RunCreate, bg: BackgroundTasks, db: Session = Depe
     if not wf:
         raise HTTPException(404, "Unknown workflow")
     inp = _clean_input(wf, bid, data.input, db)
-    first = next(iter(inp.values()), "")
+    first = next((v for k, v in inp.items() if not k.startswith("_") and v != "true"), "")
     run = WorkflowRun(brand_id=bid, workflow_key=wf.key, title=f"{wf.title}: {first[:80]}", status="queued", input=inp,
                       provider=provider.name)
     db.add(run); db.commit()
@@ -126,6 +130,13 @@ def decide(rid: str, sid: str, d: Decision, bg: BackgroundTasks, db: Session = D
         raise HTTPException(409, "This approval was already answered.")
     opts = (step.output or {}).get("options") or []
     choice = d.choice
+    if d.action == "revise":
+        if not (step.output or {}).get("allow_revise"):
+            raise HTTPException(422, "No more revision rounds are available for this step.")
+        if not (d.note or "").strip():
+            raise HTTPException(422, "Tell the team what to change (a short note is required).")
+        if choice is not None and not 0 <= choice < len(opts):
+            raise HTTPException(422, "Invalid option.")
     if d.action == "approve" and (step.output or {}).get("allow_choice"):
         if choice is None or not 0 <= choice < len(opts):
             raise HTTPException(422, "Choose one of the options.")

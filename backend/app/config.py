@@ -9,7 +9,8 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", extra="ignore",
+                                      env_ignore_empty=True)  # `KEY=` left blank means "not set"
 
     # Postgres (local, Supabase session pooler, AWS RDS ...) in normal use.
     # The SQLite default exists only so the app starts with zero setup on a fresh checkout.
@@ -26,6 +27,11 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-2.5-flash"
     ai_monthly_token_budget: int = 1_000_000
     ai_run_token_cap: int = 80_000
+
+    # Reel Factory
+    ffmpeg_path: str | None = None   # blank = bundled imageio-ffmpeg, then PATH
+    font_path: str | None = None     # blank = auto-detect a system font for captions
+    render_timeout_s: int = 900
 
     @field_validator("database_url")
     @classmethod
